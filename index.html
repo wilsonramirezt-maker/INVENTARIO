@@ -68,9 +68,8 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(760px,94vw);box-shadow
 <div class="acciones"><button type="button" class="sec" id="borrar" style="margin-right:auto">Eliminar</button><button type="button" class="sec" id="cancelar">Cancelar</button><button type="submit">Guardar</button></div></form></dialog>
 
 <script>
-const CAMPOS=[["serial","Serial"],["equipo","Nombre del equipo"],["usuario","Usuario asignado"],["sede","Sede"],["area","Área"],["estado","Estado"],
-["modelo","Modelo"],["tipo","Tipo de máquina"],["procesador","Procesador"],["ram","RAM (GB)"],["disco","Disco (GB)"],["so","Sistema operativo"],
-["bios","BIOS"],["compra","Fecha de compra"],["garantia","Garantía hasta"],["obs","Observaciones"]];
+const CAMPOS=[["serial","Serial"],["placa","Placa"],["usuario","Usuario asignado"],["sede","Sede"],["area","Área"],["estado","Estado"],
+["modelo","Modelo"],["producto","Numero de producto"],["mac","MAC"],["procesador","Procesador"],["ram","RAM (GB)"],["disco","Disco (GB)"],["so","Sistema operativo"],["productocargador","Numero de procuto cargador"],["sncargador","Serie cargador"],["obs","Observaciones"]];
 const ESTADOS={"Activo":["#1e7b34","#dcf5e0"],"En bodega":["#1d4ed8","#dbeafe"],"En reparación":["#93670a","#fef0c7"],"De baja":["#b42318","#fee4e2"]};
 const COLUMNAS=["serial","equipo","usuario","sede","area","modelo","garantia","estado"];
 const CLAVE="inventario-equipos-v1", NOMBRE=Object.fromEntries(CAMPOS), $=i=>document.getElementById(i);
