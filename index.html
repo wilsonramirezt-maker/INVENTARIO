@@ -530,9 +530,11 @@ function pintarExtra(){
   $("vacioExtra").textContent=delGrupo.length?"Ningún equipo coincide con la búsqueda.":`Aún no hay equipos en ${nombreGrupo(grupoExtra)}.`;
 }
 function liberar(e){
-  if(!confirm(`¿Liberar el equipo ${e.serial}? Pasará de ${nombreGrupo(grupoDe(e))} al inventario de Coltanques.`))return;
-  const origen=grupoDe(e);e.grupo="INVENTARIO";
-  cambio(e.serial,`Liberado: pasó de ${nombreGrupo(origen)} al inventario`);
+  if(!confirm(`¿Liberar el equipo ${e.serial}? Pasará al inventario como DISPONIBLE y se borrarán usuario, cédula, cargo, sede, área, acta y accesorios asignados.`))return;
+  const origen=grupoDe(e),antes={...e};
+  Object.assign(e,{grupo:"INVENTARIO",estado:"DISPONIBLE",usuario:"",cedula:"",cargo:"",sede:"",area:"",acta:"",accesorios:[]});
+  const diffs=registrarDiferencias(antes,e);
+  cambio(e.serial,[`Liberado: pasó de ${nombreGrupo(origen)} al inventario`,...diffs].join(" | "));
   guardar();pintar();
 }
 
