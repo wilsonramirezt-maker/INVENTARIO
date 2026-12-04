@@ -22,6 +22,10 @@ th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #e4e7eb}th{font-
 .tag{border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--f);color:var(--c)}
 .link{background:none;color:#1d4ed8;padding:0;text-decoration:underline;font-weight:600}
 .link-del{background:none;color:#b42318;padding:0;text-decoration:underline;font-weight:600}
+.btn-mini{background:#f1f5f9;color:#1f2933;border:1px solid #cbd2d9;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn-mini:hover{background:#e2e8f0}
+.btn-mini.ok{background:#dcf5e0;color:#1e7b34;border-color:#86efac}
+.acciones-fila{display:flex;gap:10px;align-items:center;white-space:nowrap}
 .vacio{padding:34px;text-align:center;color:#616e7c}
 .graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
 .grafico{background:#fff;border-radius:12px;padding:16px 18px}.grafico h3{margin:0 0 12px;font-size:15px}
@@ -29,14 +33,15 @@ th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #e4e7eb}th{font-
 .fila span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pista{background:#e4e7eb;border-radius:6px;height:14px}.pista i{display:block;height:100%;border-radius:6px;background:#d52b1e}
 .aviso{background:#fef0c7;border-radius:8px;padding:10px 14px;margin-bottom:14px}
 dialog{border:0;border-radius:12px;padding:22px;width:min(800px,94vw);box-shadow:0 20px 60px #0006}dialog::backdrop{background:#0007}
-dialog.chico{width:min(500px,94vw)}
+dialog.chico{width:min(520px,94vw)}
 .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}
 .campos label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#616e7c;font-weight:600}.campos .ancho{grid-column:1/-1}
 .acciones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
 .caja-bodega{background:#f8fafc;border:1px solid #cbd2d9;border-left:4px solid #1d4ed8;border-radius:8px;padding:12px 14px;margin-top:12px}
 .caja-bodega h4{margin:0 0 8px;font-size:13px;color:#1f2933}
 .caja-bodega ul{margin:0;padding-left:18px;font-size:13px;color:#334155;display:flex;flex-direction:column;gap:6px}
-.alerta-box{background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:14px;margin:12px 0;line-height:1.5;color:#78350f}
+.alerta-box{background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:14px;margin:12px 0;line-height:1.5;color:#78350f;white-space:pre-wrap}
+.obs-box{background:#f8fafc;border:1px solid #cbd2d9;border-radius:8px;padding:14px;margin:12px 0;line-height:1.5;color:#1f2933;white-space:pre-wrap;max-height:200px;overflow-y:auto}
 </style></head><body>
 <header><div><h1>Inventario de equipos &mdash; ORBE / Coltanques</h1><small id="resumen"></small></div><button id="nuevo">+ Agregar equipo</button></header>
 <main>
@@ -46,8 +51,8 @@ dialog.chico{width:min(500px,94vw)}
 <section id="inventario">
   <div class="cards" id="cards"></div>
   <div class="barra">
-    <input id="buscar" type="search" placeholder="Buscar por serie, activo, usuario, cédula, cargo, modelo, MAC...">
-    <select id="fSede"></select><select id="fArea"></select><select id="fCargo"></select><select id="fTipo"></select><select id="fModelo"></select>
+    <input id="buscar" type="search" placeholder="Buscar por serie, activo, usuario, cédula, cargo, marca, modelo, MAC...">
+    <select id="fSede"></select><select id="fArea"></select><select id="fMarca"></select><select id="fModelo"></select>
   </div>
   <div class="panel"><table><thead><tr id="cab"></tr></thead><tbody id="cuerpo"></tbody></table><div class="vacio" id="vacio"></div></div>
   <div class="barra" style="margin-top:14px">
@@ -110,6 +115,18 @@ dialog.chico{width:min(500px,94vw)}
   </form>
 </dialog>
 
+<!-- Modal Revisión de Observaciones antes de guardar -->
+<dialog id="modalObs" class="chico">
+  <h3 style="margin:0">Este equipo tiene observaciones registradas</h3>
+  <p style="color:#616e7c;font-size:13px;margin:8px 0">Verifica las observaciones antes de continuar con el guardado:</p>
+  <div class="obs-box" id="textoObsModal"></div>
+  <div class="acciones">
+    <button type="button" class="peligro" id="btnBorrarObs" style="margin-right:auto">Borrar observaciones</button>
+    <button type="button" class="sec" id="btnEditarObs">Editar observaciones</button>
+    <button type="button" id="btnContinuarObs">Continuar</button>
+  </div>
+</dialog>
+
 <!-- Modal Estado PENDIENTE -->
 <dialog id="modalPendiente" class="chico">
   <h3 style="margin:0">Equipo en estado PENDIENTE</h3>
@@ -156,11 +173,12 @@ dialog.chico{width:min(500px,94vw)}
 const CAMPOS=[
   ["sede","Ubicación o Sede"],
   ["area","Area"],
-  ["cargo","CARGO"],
+  ["cargo","Cargo"],
   ["cedula","Cédula"],
   ["estado","Estado"],
   ["usuario","Usuario"],
   ["tipo","Tipo de equipo"],
+  ["marca","Marca"],
   ["modelo","Modelo del equipo"],
   ["producto","Número de Producto o parte"],
   ["serial","Serie"],
@@ -186,10 +204,10 @@ const ESTADOS={
 };
 
 const TIPOS=["Laptop","Escritorio","Todo en uno (AIO)","Monitor","Impresora / Escáner","Tablet / Celular","Otro"];
-const COLUMNAS=["serial","activo","usuario","cargo","sede","area","tipo","modelo","estado"];
+const COLUMNAS=["serial","activo","usuario","sede","area","marca","modelo","estado"];
 const CLAVE="inventario-equipos-v2", NOMBRE=Object.fromEntries(CAMPOS), $=i=>document.getElementById(i);
 let db={equipos:[],historial:[],respaldo:null,cambios:false}, filtroEstado=null, orden="serial", asc=true, editando=null, puedeGuardar=true;
-let flujoPendiente=null, seleccionadosHist=new Set();
+let flujoPendiente=null, datosObsPendientes=null, seleccionadosHist=new Set();
 
 try{const g=localStorage.getItem(CLAVE);if(g)db=JSON.parse(g)}catch(e){puedeGuardar=false}
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(db));puedeGuardar=true}catch(e){puedeGuardar=false}}
@@ -210,12 +228,41 @@ function formatoFechaHora(iso){
   const [a,m,d]=f.split("-");
   return `${d}/${m}/${a} ${h||""}`.trim();
 }
+const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function copiarEquipoTabla(e,btn){
+  const filasHtml=CAMPOS.map(([k,titulo])=>`<tr><th style="border:1px solid #cbd2d9;padding:6px 10px;background:#f3f4f6;text-align:left;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(titulo)}</th><td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(e[k]||"-")}</td></tr>`).join("");
+  const html=`<table style="border-collapse:collapse">${filasHtml}</table>`;
+  const textoPlano=CAMPOS.map(([k,titulo])=>`${titulo}\t${e[k]||"-"}`).join("\n");
+
+  try{
+    if(navigator.clipboard && window.ClipboardItem){
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html":new Blob([html],{type:"text/html"}),
+          "text/plain":new Blob([textoPlano],{type:"text/plain"})
+        })
+      ]);
+    }else{
+      await navigator.clipboard.writeText(textoPlano);
+    }
+  }catch(err){
+    const ta=el("textarea",textoPlano);
+    ta.style.position="fixed";ta.style.opacity="0";
+    document.body.append(ta);ta.select();document.execCommand("copy");ta.remove();
+  }
+
+  const orig=btn.textContent;
+  btn.textContent="¡Copiado!";
+  btn.classList.add("ok");
+  setTimeout(()=>{btn.textContent=orig;btn.classList.remove("ok")},1400);
+}
 
 function filtrados(){
   const q=plano($("buscar").value).split(/\s+/).filter(Boolean);
   return db.equipos.filter(e=>(!filtroEstado||e.estado===filtroEstado)&&(!$("fSede").value||e.sede===$("fSede").value)
-    &&(!$("fArea").value||e.area===$("fArea").value)&&(!$("fCargo").value||e.cargo===$("fCargo").value)
-    &&(!$("fTipo").value||e.tipo===$("fTipo").value)&&(!$("fModelo").value||e.modelo===$("fModelo").value)
+    &&(!$("fArea").value||e.area===$("fArea").value)&&(!$("fMarca").value||e.marca===$("fMarca").value)
+    &&(!$("fModelo").value||e.modelo===$("fModelo").value)
     &&q.every(p=>CAMPOS.some(([k])=>plano(e[k]).includes(p))))
     .sort((a,b)=>String(a[orden]||"").localeCompare(String(b[orden]||""),"es",{numeric:true})*(asc?1:-1));
 }
@@ -224,7 +271,7 @@ function opciones(id,campo,titulo){const s=$(id),v=s.value,vals=[...new Set(db.e
   s.replaceChildren(new Option(titulo,""),...vals.map(x=>new Option(x,x)));s.value=vals.includes(v)?v:""}
 
 function pintar(){
-  opciones("fSede","sede","Ubicación o Sede: todas");opciones("fArea","area","Area: todas");opciones("fCargo","cargo","Cargo: todos");opciones("fTipo","tipo","Tipo: todos");opciones("fModelo","modelo","Modelo: todos");
+  opciones("fSede","sede","Ubicación o Sede: todas");opciones("fArea","area","Area: todas");opciones("fMarca","marca","Marca: todas");opciones("fModelo","modelo","Modelo: todos");
   const tarjetas=[["Total","#1f2933",null],...Object.entries(ESTADOS).map(([k,[c]])=>[k,c,k])];
   $("cards").replaceChildren(...tarjetas.map(([t,c,k])=>{
     const b=el("button",undefined,"card"+(filtroEstado===k&&k?" activa":""));
@@ -240,7 +287,17 @@ function pintar(){
       if(k==="estado"){const t=el("span",e.estado,"tag"),[c,f]=ESTADOS[e.estado]||["#1f2933","#e4e7eb"];t.style.setProperty("--c",c);t.style.setProperty("--f",f);td.append(t)}
       else{td.textContent=e[k]||"-"}
       tr.append(td)});
-    const b=el("button","Ver / Editar","link");b.onclick=()=>abrir(e);const td=el("td");td.append(b);tr.append(td);return tr}));
+    const td=el("td"),wrap=el("div",undefined,"acciones-fila");
+    const btnCopiar=el("button","Copiar","btn-mini");
+    btnCopiar.type="button";
+    btnCopiar.title="Copiar todos los datos del equipo en formato tabla";
+    btnCopiar.onclick=()=>copiarEquipoTabla(e,btnCopiar);
+    const b=el("button","Ver / Editar","link");
+    b.onclick=()=>abrir(e);
+    wrap.append(btnCopiar,b);
+    td.append(wrap);
+    tr.append(td);
+    return tr}));
   $("vacio").hidden=lista.length>0;
   $("vacio").textContent=db.equipos.length?"Ningún equipo coincide con la búsqueda.":"Aún no hay equipos. Agrega uno, importa un CSV o carga los datos de ejemplo en \"Importar y respaldo\".";
   $("cuenta").textContent=`Se exportan los ${lista.length} equipos que ves (de ${db.equipos.length}).`;
@@ -315,10 +372,9 @@ function graficos(){
     ["Por Tipo de equipo",e=>e.tipo],
     ["Por Ubicación o Sede",e=>e.sede],
     ["Por Area",e=>e.area],
-    ["Por Cargo",e=>e.cargo],
+    ["Por Marca",e=>e.marca],
     ["Por Modelo del equipo",e=>e.modelo],
-    ["Por RAM",e=>e.ram&&e.ram+" GB"],
-    ["Por Sistema operativo",e=>e.so]
+    ["Por RAM",e=>e.ram&&e.ram+" GB"]
   ];
   $("zonaGraficos").replaceChildren(...g.map(([titulo,f])=>{const n=new Map();db.equipos.forEach(e=>{const k=f(e)||"Sin dato";n.set(k,(n.get(k)||0)+1)});
     let datos=[...n].sort((a,b)=>b[1]-a[1]);if(datos.length>8)datos=[...datos.slice(0,7),["Otros",datos.slice(7).reduce((s,x)=>s+x[1],0)]];
@@ -378,13 +434,7 @@ function aplicarGuardadoFinal(n,datosPrevios){
   pintar();
 }
 
-$("forma").onsubmit=ev=>{
-  ev.preventDefault();
-  const f=new FormData($("forma")),n=Object.fromEntries(CAMPOS.map(([k])=>[k,String(f.get(k)||"").trim()]));
-  if(!n.serial)return alert("La Serie es obligatoria.");
-  if(db.equipos.some(x=>x!==editando&&plano(x.serial)===plano(n.serial)))return alert("Ya existe un equipo con esa Serie.");
-
-  const datosPrevios=editando?{...editando}:{};
+function procesarFlujoEstados(n,datosPrevios){
   const cambioDeEstado=!editando || datosPrevios.estado!==n.estado;
 
   // 1. Estado DISPONIBLE: solicita fechas de backup/formateo, limpia sede/area/cargo/cedula y deja solo usuario anterior
@@ -396,7 +446,19 @@ $("forma").onsubmit=ev=>{
     return;
   }
 
-  // 2. Estado PENDIENTE: conserva datos y alerta alistamiento
+  // 2. Estado DE BAJA: retira Sede, Área, Cargo y Cédula dejando solo el usuario anterior
+  if(n.estado==="DE BAJA" && cambioDeEstado){
+    const usrAnt=n.usuario||datosPrevios.usuario||"";
+    n.sede="";
+    n.area="";
+    n.cargo="";
+    n.cedula="";
+    n.usuario=usrAnt;
+    aplicarGuardadoFinal(n,datosPrevios);
+    return;
+  }
+
+  // 3. Estado PENDIENTE: conserva datos y alerta alistamiento
   if(n.estado==="PENDIENTE" && cambioDeEstado){
     const area=n.area||datosPrevios.area||"Sin área";
     const sede=n.sede||datosPrevios.sede||"Sin sede";
@@ -407,7 +469,7 @@ $("forma").onsubmit=ev=>{
     return;
   }
 
-  // 3. Estados GARANTIA, HURTADO o DAÑO INDUCIDO: mantiene usuario/área y ofrece préstamo
+  // 4. Estados GARANTIA, HURTADO o DAÑO INDUCIDO: mantiene usuario/área y ofrece préstamo
   if(["GARANTIA","HURTADO","DAÑO INDUCIDO"].includes(n.estado) && cambioDeEstado){
     aplicarGuardadoFinal(n,datosPrevios);
     const disponibles=db.equipos.filter(eq=>eq.estado==="DISPONIBLE" && eq.serial!==n.serial);
@@ -415,7 +477,7 @@ $("forma").onsubmit=ev=>{
     $("descPrestamo").textContent=`El equipo ${n.serial} permanece cargado a ${n.usuario||"Sin usuario"} (${n.area||"Sin área"}). ¿Deseas asignarle un equipo disponible en calidad de INSTALADO PRESTAMO?`;
     const sel=$("selEquipoPrestamo");
     if(disponibles.length){
-      sel.replaceChildren(...disponibles.map(d=>new Option(`${d.serial} — ${d.modelo||"Sin modelo"} (Activo: ${d.activo||"N/A"})`,d.serial)));
+      sel.replaceChildren(...disponibles.map(d=>new Option(`${d.serial} — ${d.marca||""} ${d.modelo||"Sin modelo"} (Activo: ${d.activo||"N/A"})`.replace(/\s+/g," "),d.serial)));
       $("btnConfirmarPrestamo").disabled=false;
     }else{
       sel.replaceChildren(new Option("No hay equipos en estado DISPONIBLE actualmente",""));
@@ -426,8 +488,54 @@ $("forma").onsubmit=ev=>{
     return;
   }
 
-  // 4. Edición o creación directa (INSTALADO, INSTALADO PRESTAMO, DE BAJA, etc.)
+  // 5. Edición o creación directa
   aplicarGuardadoFinal(n,datosPrevios);
+}
+
+$("forma").onsubmit=ev=>{
+  ev.preventDefault();
+  const f=new FormData($("forma")),n=Object.fromEntries(CAMPOS.map(([k])=>[k,String(f.get(k)||"").trim()]));
+  if(!n.serial)return alert("La Serie es obligatoria.");
+  if(db.equipos.some(x=>x!==editando&&plano(x.serial)===plano(n.serial)))return alert("Ya existe un equipo con esa Serie.");
+
+  const datosPrevios=editando?{...editando}:{};
+
+  // Si tiene observaciones, mostrar ventana emergente antes de continuar
+  if(n.obs){
+    datosObsPendientes={n,datosPrevios};
+    $("textoObsModal").textContent=n.obs;
+    $("modalObs").showModal();
+    return;
+  }
+
+  procesarFlujoEstados(n,datosPrevios);
+};
+
+// Acciones Modal Observaciones
+$("btnEditarObs").onclick=()=>{
+  datosObsPendientes=null;
+  $("modalObs").close();
+  const ta=$("forma").querySelector('textarea[name="obs"]');
+  if(ta)ta.focus();
+};
+
+$("btnBorrarObs").onclick=()=>{
+  if(!datosObsPendientes)return;
+  const {n,datosPrevios}=datosObsPendientes;
+  n.obs="";
+  const ta=$("forma").querySelector('textarea[name="obs"]');
+  if(ta)ta.value="";
+  datosObsPendientes=null;
+  $("modalObs").close();
+  procesarFlujoEstados(n,datosPrevios);
+};
+
+$("btnContinuarObs").onclick=()=>{
+  if(!datosObsPendientes)return;
+  const {n,datosPrevios}=datosObsPendientes;
+  datosObsPendientes=null;
+  $("modalObs").close();
+  procesarFlujoEstados(n,datosPrevios);
 };
 
 // Confirmación Modal PENDIENTE
@@ -445,6 +553,7 @@ $("formDisponible").onsubmit=ev=>{
   const areaAnt=n.area||datosPrevios.area||"Sin área";
   const sedeAnt=n.sede||datosPrevios.sede||"Sin sede";
   const usrAnt=n.usuario||datosPrevios.usuario||"Sin usuario";
+  const veniaDePrestamo=datosPrevios.estado==="INSTALADO PRESTAMO";
 
   // Borrar Sede, Área, Cargo y Cédula; dejar únicamente el nombre del usuario anterior
   n.sede="";
@@ -453,7 +562,10 @@ $("formDisponible").onsubmit=ev=>{
   n.cedula="";
   n.usuario=usrAnt==="Sin usuario"?"":usrAnt;
 
-  const registroBodega=`Equipo pertenecía al área ${areaAnt} de la sede ${sedeAnt} del usuario ${usrAnt} y se realizó backup en la fecha ${fBackup} y formateo en la fecha ${fFormateo}.`;
+  const registroBodega=veniaDePrestamo
+    ?`Equipo estaba en préstamo (INSTALADO PRESTAMO) a ${usrAnt} (área ${areaAnt}, sede ${sedeAnt}) y ya retornó a bodega; se realizó backup en la fecha ${fBackup} y formateo en la fecha ${fFormateo}.`
+    :`Equipo pertenecía al área ${areaAnt} de la sede ${sedeAnt} del usuario ${usrAnt} y se realizó backup en la fecha ${fBackup} y formateo en la fecha ${fFormateo}.`;
+
   const prevHist=(editando&&Array.isArray(editando.bodegaHist))?editando.bodegaHist:[];
   n.bodegaHist=[registroBodega,...prevHist].slice(0,2);
 
@@ -517,10 +629,9 @@ function bajar(nombre,contenido,tipo){const a=el("a");a.href=URL.createObjectURL
 const matriz=lista=>[CAMPOS.map(c=>c[1]),...lista.map(e=>CAMPOS.map(([k])=>e[k]||""))];
 const celdaCsv=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
 const aCsv=m=>"\uFEFF"+m.map(f=>f.map(celdaCsv).join(";")).join("\r\n");
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
 $("csv").onclick=()=>bajar(`inventario_${hoy()}.csv`,aCsv(matriz(filtrados())),"text/csv");
 $("html").onclick=()=>{const m=matriz(filtrados());
-  bajar(`inventario_${hoy()}.html`,`<!doctype html><meta charset="utf-8"><title>Inventario ${hoy()}</title><style>body{font-family:Segoe UI,sans-serif;color:#1f2933}h1{background:#1f2933;color:#fff;padding:16px;font-size:20px}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #cbd2d9;padding:6px 10px;text-align:left}th{background:#f3f4f6}</style><h1>Inventario de equipos - ${hoy()}</h1><p>${m.length-1} equipos</p><table>${m.map((f,i)=>"<tr>"+f.map(v=>i?`<td>${esc(v)}</td>`:`<th>${esc(v)}</th>`).join("")+"</tr>").join("")}</table>`,"text/html")};
+  bajar(`inventario_${hoy()}.html`,`<!doctype html><meta charset="utf-8"><title>Inventario ${hoy()}</title><style>body{font-family:Segoe UI,sans-serif;color:#1f2933}h1{background:#1f2933;color:#fff;padding:16px;font-size:20px}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #cbd2d9;padding:6px 10px;text-align:left}th{background:#f3f4f6}</style><h1>Inventario de equipos - ${hoy()}</h1><p>${m.length-1} equipos</p><table>${m.map((f,i)=>"<tr>"+f.map(v=>i?`<td>${escHtml(v)}</td>`:`<th>${escHtml(v)}</th>`).join("")+"</tr>").join("")}</table>`,"text/html")};
 
 // Excel .xlsx sin librerias
 const TABLA=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
@@ -535,7 +646,7 @@ function zip(archivos){const partes=[],central=[];let pos=0;const enc=new TextEn
 function libro(m){
   const col=i=>(i>=26?col(Math.floor(i/26)-1):"")+String.fromCharCode(65+i%26), X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const NS="http://schemas.openxmlformats.org", R=NS+"/officeDocument/2006/relationships", CT="application/vnd.openxmlformats-officedocument.spreadsheetml";
-  const filas=m.map((f,r)=>`<row r="${r+1}">${f.map((v,c)=>`<c r="${col(c)}${r+1}" t="inlineStr"${r?"":' s="1"'}><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join("")}</row>`).join("");
+  const filas=m.map((f,r)=>`<row r="${r+1}">${f.map((v,c)=>`<c r="${col(c)}${r+1}" t="inlineStr"${r?"":' s="1"'}><is><t xml:space="preserve">${escHtml(v)}</t></is></c>`).join("")}</row>`).join("");
   return zip([
    ["[Content_Types].xml",`${X}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}.styles+xml"/></Types>`],
    ["_rels/.rels",`${X}<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
@@ -605,20 +716,21 @@ $("archivoJson").onchange=async ev=>{const f=ev.target.files[0];ev.target.value=
     if(confirm(`Se reemplazarán los ${db.equipos.length} equipos actuales por los ${n.equipos.length} del respaldo. ¿Continuar?`)){db=n;guardar();pintar()}}
   catch(e){alert("Ese archivo no es un respaldo válido.")}};
 $("ejemplo").onclick=()=>{if(db.equipos.length)return alert("Solo se pueden cargar datos de ejemplo con el inventario vacío.");
-  const s=["BOGOTÁ","MEDELLÍN","BARRANQUILLA"],a=["MANTENIMIENTO","OPERACIONES FLOTA PROPIA","TALENTO HUMANO","FINANZAS Y CONTRALORIA"],ca=["DIRECTOR","COORDINADOR","ANALISTA","AUXILIAR"],mo=["Equipo ThinkPad X13 Gen 5","HP ProBook 440 G10","Dell OptiPlex 7010"];
+  const s=["BOGOTÁ","MEDELLÍN","BARRANQUILLA"],a=["MANTENIMIENTO","OPERACIONES FLOTA PROPIA","TALENTO HUMANO","FINANZAS Y CONTRALORIA"],ca=["DIRECTOR","COORDINADOR","ANALISTA","AUXILIAR"];
+  const marcas=["Lenovo","HP","Dell"],mo=["ThinkPad X13 Gen 5","ProBook 440 G10","OptiPlex 7010"];
   const estList=["INSTALADO","INSTALADO","INSTALADO","DISPONIBLE","PENDIENTE","GARANTIA","INSTALADO PRESTAMO","DE BAJA"];
   for(let i=1;i<=16;i++){
     const est=estList[i%estList.length];
-    const esDisp=est==="DISPONIBLE";
+    const limpiar=est==="DISPONIBLE"||est==="DE BAJA";
     db.equipos.push({
-      sede:esDisp?"":s[i%3],area:esDisp?"":a[i%4],cargo:esDisp?"":ca[i%4],cedula:esDisp?"":"102030"+String(100+i),
+      sede:limpiar?"":s[i%3],area:limpiar?"":a[i%4],cargo:limpiar?"":ca[i%4],cedula:limpiar?"":"102030"+String(100+i),
       estado:est,
-      usuario:"USUARIO EJEMPLO "+i,tipo:i%3===2?"Escritorio":"Laptop",modelo:mo[i%3],producto:"21LV000KLM",
+      usuario:"USUARIO EJEMPLO "+i,tipo:i%3===2?"Escritorio":"Laptop",marca:marcas[i%3],modelo:mo[i%3],producto:"21LV000KLM",
       serial:"SGM0S3C"+String(i).padStart(2,"0"),activo:String(5930+i),
       mac:`C4EFBB3AA6${String(10+i).padStart(2,"0")}`,
       ram:i%3?"16":"8",disco:"512",so:"Windows 11 Pro",
       productocargador:i%3===2?"":"5A10W86255",sncargador:i%3===2?"":"8SSA10R16922"+i,
-      bodegaHist:esDisp?[`Equipo pertenecía al área ${a[i%4]} de la sede ${s[i%3]} del usuario USUARIO EJEMPLO ${i} y se realizó backup en la fecha 01/12/2026 09:30 y formateo en la fecha 01/12/2026 11:15.`]:[],
+      bodegaHist:est==="DISPONIBLE"?[`Equipo pertenecía al área ${a[i%4]} de la sede ${s[i%3]} del usuario USUARIO EJEMPLO ${i} y se realizó backup en la fecha 01/12/2026 09:30 y formateo en la fecha 01/12/2026 11:15.`]:[],
       demo:true
     });
   }
@@ -627,7 +739,7 @@ $("vaciar").onclick=()=>{if(prompt("Esto borra todo el inventario de este navega
 
 function ver(v){document.querySelectorAll("section").forEach(s=>s.hidden=s.id!==v);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("activa",b.dataset.vista===v))}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ver(b.dataset.vista));
-["buscar","fSede","fArea","fCargo","fTipo","fModelo"].forEach(i=>$(i).addEventListener("input",pintar));
+["buscar","fSede","fArea","fMarca","fModelo"].forEach(i=>$(i).addEventListener("input",pintar));
 $("buscarHist").addEventListener("input",pintarHistorial);
 pintar();
 </script></body></html>
