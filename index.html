@@ -29,13 +29,15 @@ th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #e4e7eb}th{font-
 .btn-mini.ok{background:#dcf5e0;color:#1e7b34;border-color:#86efac}
 .acciones-fila{display:flex;gap:10px;align-items:center;white-space:nowrap}
 .vacio{padding:34px;text-align:center;color:#616e7c}
-.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
 .grafico{background:#fff;border-radius:12px;padding:16px 18px}.grafico h3{margin:0 0 12px;font-size:15px}
-.fila{display:grid;grid-template-columns:150px 1fr 40px;gap:10px;align-items:center;margin:7px 0}
-.fila span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pista{background:#e4e7eb;border-radius:6px;height:14px}.pista i{display:block;height:100%;border-radius:6px;background:#d52b1e}
+.fila{display:grid;grid-template-columns:155px 1fr 40px;gap:10px;align-items:center;margin:4px 0;padding:5px 8px;border-radius:8px;cursor:pointer;transition:background .15s}
+.fila:hover{background:#f1f5f9}
+.fila span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.pista{background:#e4e7eb;border-radius:6px;height:14px}.pista i{display:block;height:100%;border-radius:6px;background:#d52b1e}
 .aviso{background:#fef0c7;border-radius:8px;padding:10px 14px;margin-bottom:14px}
 dialog{border:0;border-radius:12px;padding:22px;width:min(820px,94vw);box-shadow:0 20px 60px #0006}dialog::backdrop{background:#0007}
 dialog.chico{width:min(520px,94vw)}
+dialog.grande{width:min(1180px,96vw)}
 .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}
 .campos label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#616e7c;font-weight:600}.campos .ancho{grid-column:1/-1}
 .grupo-unidad{display:flex;gap:6px}.grupo-unidad input{flex:1;min-width:0}.grupo-unidad select{width:76px;padding:9px 6px}
@@ -52,6 +54,8 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 .caja-hist-ficha ul{margin:0;padding-left:18px;font-size:13px;color:#334155;display:flex;flex-direction:column;gap:6px}
 .alerta-box{background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:14px;margin:12px 0;line-height:1.5;color:#78350f;white-space:pre-wrap}
 .obs-box{background:#f8fafc;border:1px solid #cbd2d9;border-radius:8px;padding:14px;margin:12px 0;line-height:1.5;color:#1f2933;white-space:pre-wrap;max-height:200px;overflow-y:auto}
+.tabla-modal{max-height:62vh;overflow:auto;border:1px solid #e4e7eb;border-radius:8px;margin-top:12px}
+.tabla-modal th{cursor:default;background:#f8fafc;position:sticky;top:0}
 </style></head><body>
 <header><div><h1>Inventario de equipos &mdash; ORBE / Coltanques</h1><small id="resumen"></small></div><button id="nuevo">+ Agregar equipo</button></header>
 <main>
@@ -77,7 +81,10 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
   </div>
 </section>
 
-<section id="graficos" hidden><div class="graficos" id="zonaGraficos"></div></section>
+<section id="graficos" hidden>
+  <p style="color:#616e7c;margin:0 0 12px;font-size:13px">Haz clic sobre cualquier barra para consultar el detalle de los equipos que corresponden a ese grupo.</p>
+  <div class="graficos" id="zonaGraficos"></div>
+</section>
 
 <section id="novedades" hidden>
   <div class="grafico">
@@ -120,6 +127,26 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
   <input type="file" id="archivoCsv" accept=".csv,.txt" hidden><input type="file" id="archivoJson" accept=".json" hidden>
 </section>
 </main>
+
+<!-- Modal Drill-Down desde Gráficos -->
+<dialog id="modalDetalleGrafico" class="grande">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+      <h2 id="tituloDetalleGraf" style="margin:0;font-size:18px"></h2>
+      <small id="subDetalleGraf" style="color:#616e7c"></small>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="sec" id="btnCopiarTablaGraf">Copiar tabla</button>
+      <button type="button" class="sec" id="cerrarDetalleGraf">Cerrar</button>
+    </div>
+  </div>
+  <div class="tabla-modal">
+    <table>
+      <thead><tr id="cabDetalleGraf"></tr></thead>
+      <tbody id="cuerpoDetalleGraf"></tbody>
+    </table>
+  </div>
+</dialog>
 
 <!-- Modal Principal: Crear / Editar Equipo -->
 <dialog id="ficha">
@@ -279,11 +306,11 @@ const ESTADOS={
 };
 
 const TIPOS=["Laptop","Escritorio","Todo en uno (AIO)","Monitor","Impresora / Escáner","Tablet / Celular","Otro"];
-const COLUMNAS=["serial","activo","usuario","sede","area","marca","modelo","ram","disco","estado"];
+const COLUMNAS=["serial","activo","usuario","sede","area","marca","modelo","estado"];
 const CLAVE="inventario-equipos-v2", NOMBRE=Object.fromEntries(CAMPOS), $=i=>document.getElementById(i);
 let db={equipos:[],historial:[],respaldo:null,cambios:false}, filtroEstado=null, orden="serial", asc=true, editando=null, puedeGuardar=true;
 let flujoPendiente=null, datosObsPendientes=null, seleccionadosHist=new Set();
-let tempAccesorios=[], tempHardware=[];
+let tempAccesorios=[], tempHardware=[], vistaGraficoActual=null;
 
 try{const g=localStorage.getItem(CLAVE);if(g)db=JSON.parse(g)}catch(e){puedeGuardar=false}
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(db));puedeGuardar=true}catch(e){puedeGuardar=false}}
@@ -339,20 +366,7 @@ function textoHardware(e){
   return e.hardware.join(", ");
 }
 
-async function copiarEquipoTabla(e,btn){
-  const filas=[
-    ...CAMPOS.map(([k,titulo])=>{
-      if(k==="ram")return [titulo,textoRamCompleto(e)];
-      if(k==="disco")return [titulo,textoDiscoCompleto(e)];
-      return [titulo,e[k]||"-"];
-    }),
-    ["Accesorios", textoAccesorios(e)],
-    ["Actualización de hardware", textoHardware(e)]
-  ];
-  const filasHtml=filas.map(([titulo,val])=>`<tr><th style="border:1px solid #cbd2d9;padding:6px 10px;background:#f3f4f6;text-align:left;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(titulo)}</th><td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(val)}</td></tr>`).join("");
-  const html=`<table style="border-collapse:collapse">${filasHtml}</table>`;
-  const textoPlano=filas.map(([titulo,val])=>`${titulo}\t${val}`).join("\n");
-
+async function copiarHtmlYTexto(html,textoPlano,btn){
   try{
     if(navigator.clipboard && window.ClipboardItem){
       await navigator.clipboard.write([
@@ -369,11 +383,26 @@ async function copiarEquipoTabla(e,btn){
     ta.style.position="fixed";ta.style.opacity="0";
     document.body.append(ta);ta.select();document.execCommand("copy");ta.remove();
   }
-
   const orig=btn.textContent;
   btn.textContent="¡Copiado!";
   btn.classList.add("ok");
   setTimeout(()=>{btn.textContent=orig;btn.classList.remove("ok")},1400);
+}
+
+function copiarEquipoTabla(e,btn){
+  const filas=[
+    ...CAMPOS.map(([k,titulo])=>{
+      if(k==="ram")return [titulo,textoRamCompleto(e)];
+      if(k==="disco")return [titulo,textoDiscoCompleto(e)];
+      return [titulo,e[k]||"-"];
+    }),
+    ["Accesorios", textoAccesorios(e)],
+    ["Actualización de hardware", textoHardware(e)]
+  ];
+  const filasHtml=filas.map(([titulo,val])=>`<tr><th style="border:1px solid #cbd2d9;padding:6px 10px;background:#f3f4f6;text-align:left;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(titulo)}</th><td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(val)}</td></tr>`).join("");
+  const html=`<table style="border-collapse:collapse">${filasHtml}</table>`;
+  const textoPlano=filas.map(([titulo,val])=>`${titulo}\t${val}`).join("\n");
+  copiarHtmlYTexto(html,textoPlano,btn);
 }
 
 function filtrados(){
@@ -403,8 +432,6 @@ function pintar(){
   $("cuerpo").replaceChildren(...lista.map(e=>{const tr=el("tr");
     COLUMNAS.forEach(k=>{const td=el("td");
       if(k==="estado"){const t=el("span",e.estado,"tag"),[c,f]=ESTADOS[e.estado]||["#1f2933","#e4e7eb"];t.style.setProperty("--c",c);t.style.setProperty("--f",f);td.append(t)}
-      else if(k==="ram"){const txt=textoRamCompleto(e);td.textContent=txt;if(txt.includes("/"))td.className="hw-extra"}
-      else if(k==="disco"){const txt=textoDiscoCompleto(e);td.textContent=txt;if(txt.includes("/"))td.className="hw-extra"}
       else{td.textContent=e[k]||"-"}
       tr.append(td)});
     const td=el("td"),wrap=el("div",undefined,"acciones-fila");
@@ -486,22 +513,167 @@ $("vaciarHist").onclick=()=>{
   }
 };
 
+// ---------- Gráficos e Inspección Interactiva ----------
+function obtenerCategoriasAdiciones(e){
+  if(!Array.isArray(e.hardware)||!e.hardware.length)return ["Sin adiciones"];
+  const cats=new Set();
+  e.hardware.forEach(h=>{
+    if(h.startsWith("Adición RAM:"))cats.add("Adición de Memoria RAM");
+    else if(h.startsWith("Adición Disco:"))cats.add("Adición de Disco");
+    else cats.add("Otro hardware");
+  });
+  return [...cats];
+}
+
+function abrirDetalleGrafico(tipoGrafico,etiquetaGrupo,equiposGrupo){
+  $("tituloDetalleGraf").textContent=`${tipoGrafico}: ${etiquetaGrupo}`;
+  $("subDetalleGraf").textContent=`${equiposGrupo.length} ${equiposGrupo.length===1?"equipo encontrado":"equipos encontrados"}`;
+
+  // Definir columnas contextuales según el gráfico consultado
+  let cols=[];
+  if(tipoGrafico==="Por estado"){
+    // Muestra toda la información completa del equipo
+    cols=[
+      ...CAMPOS.map(([k,t])=>({key:k,label:t})),
+      {key:"_acc",label:"Accesorios"},
+      {key:"_hw",label:"Actualización de hardware"}
+    ];
+  }else if(tipoGrafico==="Por Area" || tipoGrafico==="Por Ubicación o Sede"){
+    // Muestra Serie, Activo (Placa), Usuario, Área, Sede, Cargo y Estado
+    cols=[
+      {key:"serial",label:"Serie"},
+      {key:"activo",label:"Activo / Placa"},
+      {key:"usuario",label:"Usuario"},
+      {key:"area",label:"Area"},
+      {key:"sede",label:"Ubicación o Sede"},
+      {key:"cargo",label:"Cargo"},
+      {key:"estado",label:"Estado"}
+    ];
+  }else if(tipoGrafico==="Adiciones de Hardware"){
+    // Muestra detalle técnico y ampliaciones
+    cols=[
+      {key:"serial",label:"Serie"},
+      {key:"activo",label:"Activo"},
+      {key:"usuario",label:"Usuario"},
+      {key:"marca",label:"Marca"},
+      {key:"modelo",label:"Modelo del equipo"},
+      {key:"_ram",label:"RAM (Principal / Adic.)"},
+      {key:"_disco",label:"Disco (Principal / Adic.)"},
+      {key:"_hw",label:"Detalle de Adiciones"},
+      {key:"estado",label:"Estado"}
+    ];
+  }else{
+    // Por Tipo, Marca o Modelo
+    cols=[
+      {key:"serial",label:"Serie"},
+      {key:"activo",label:"Activo"},
+      {key:"usuario",label:"Usuario"},
+      {key:"sede",label:"Ubicación o Sede"},
+      {key:"area",label:"Area"},
+      {key:"marca",label:"Marca"},
+      {key:"modelo",label:"Modelo del equipo"},
+      {key:"estado",label:"Estado"}
+    ];
+  }
+
+  const extraerValor=(eq,key)=>{
+    if(key==="_ram" || key==="ram")return textoRamCompleto(eq);
+    if(key==="_disco" || key==="disco")return textoDiscoCompleto(eq);
+    if(key==="_acc")return textoAccesorios(eq);
+    if(key==="_hw")return textoHardware(eq);
+    return eq[key]||"-";
+  };
+
+  vistaGraficoActual={cols,equipos:equiposGrupo,extraerValor};
+
+  $("cabDetalleGraf").replaceChildren(
+    ...cols.map(c=>el("th",c.label)),
+    el("th","Acción")
+  );
+
+  $("cuerpoDetalleGraf").replaceChildren(...equiposGrupo.map(eq=>{
+    const tr=el("tr");
+    cols.forEach(c=>{
+      const td=el("td");
+      if(c.key==="estado"){
+        const t=el("span",eq.estado,"tag"),[col,f]=ESTADOS[eq.estado]||["#1f2933","#e4e7eb"];
+        t.style.setProperty("--c",col);t.style.setProperty("--f",f);
+        td.append(t);
+      }else{
+        const val=extraerValor(eq,c.key);
+        td.textContent=val;
+        if((c.key==="_ram"||c.key==="_disco"||c.key==="_hw") && val!=="-" && val!=="Ninguna")td.className="hw-extra";
+      }
+      tr.append(td);
+    });
+    const tdAcc=el("td"),btnEdit=el("button","Ver / Editar","link");
+    btnEdit.onclick=()=>abrir(eq);
+    tdAcc.append(btnEdit);
+    tr.append(tdAcc);
+    return tr;
+  }));
+
+  $("modalDetalleGrafico").showModal();
+}
+
+$("cerrarDetalleGraf").onclick=()=>$("modalDetalleGrafico").close();
+$("btnCopiarTablaGraf").onclick=()=>{
+  if(!vistaGraficoActual)return;
+  const {cols,equipos,extraerValor}=vistaGraficoActual;
+  const thead="<tr>"+cols.map(c=>`<th style="border:1px solid #cbd2d9;padding:6px 10px;background:#f3f4f6;text-align:left;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(c.label)}</th>`).join("")+"</tr>";
+  const tbody=equipos.map(eq=>"<tr>"+cols.map(c=>`<td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(extraerValor(eq,c.key))}</td>`).join("")+"</tr>").join("");
+  const html=`<table style="border-collapse:collapse">${thead}${tbody}</table>`;
+  const textoPlano=[
+    cols.map(c=>c.label).join("\t"),
+    ...equipos.map(eq=>cols.map(c=>extraerValor(eq,c.key)).join("\t"))
+  ].join("\n");
+  copiarHtmlYTexto(html,textoPlano,$("btnCopiarTablaGraf"));
+};
+
 function graficos(){
   const g=[
-    ["Por estado",e=>e.estado],
-    ["Por Tipo de equipo",e=>e.tipo],
-    ["Por Ubicación o Sede",e=>e.sede],
-    ["Por Area",e=>e.area],
-    ["Por Marca",e=>e.marca],
-    ["Por Modelo del equipo",e=>e.modelo],
-    ["Por RAM",e=>e.ram&&e.ram+" GB"]
+    ["Por estado",e=>[e.estado||"Sin dato"]],
+    ["Adiciones de Hardware",e=>obtenerCategoriasAdiciones(e)],
+    ["Por Tipo de equipo",e=>[e.tipo||"Sin dato"]],
+    ["Por Ubicación o Sede",e=>[e.sede||"Sin dato"]],
+    ["Por Area",e=>[e.area||"Sin dato"]],
+    ["Por Marca",e=>[e.marca||"Sin dato"]],
+    ["Por Modelo del equipo",e=>[e.modelo||"Sin dato"]]
   ];
-  $("zonaGraficos").replaceChildren(...g.map(([titulo,f])=>{const n=new Map();db.equipos.forEach(e=>{const k=f(e)||"Sin dato";n.set(k,(n.get(k)||0)+1)});
-    let datos=[...n].sort((a,b)=>b[1]-a[1]);if(datos.length>8)datos=[...datos.slice(0,7),["Otros",datos.slice(7).reduce((s,x)=>s+x[1],0)]];
-    const max=Math.max(1,...datos.map(x=>x[1])),c=el("div",undefined,"grafico");c.append(el("h3",titulo));
+
+  $("zonaGraficos").replaceChildren(...g.map(([titulo,obtenerKeys])=>{
+    const grupos=new Map();
+    db.equipos.forEach(e=>{
+      obtenerKeys(e).forEach(k=>{
+        if(!grupos.has(k))grupos.set(k,[]);
+        grupos.get(k).push(e);
+      });
+    });
+
+    let datos=[...grupos.entries()].sort((a,b)=>b[1].length-a[1].length);
+    if(datos.length>8){
+      const otrosEq=datos.slice(7).flatMap(x=>x[1]);
+      datos=[...datos.slice(0,7),["Otros",otrosEq]];
+    }
+
+    const max=Math.max(1,...datos.map(x=>x[1].length));
+    const c=el("div",undefined,"grafico");
+    c.append(el("h3",titulo));
     if(!datos.length)c.append(el("p","Sin datos"));
-    datos.forEach(([k,v])=>{const fila=el("div",undefined,"fila"),nom=el("span",k),p=el("div",undefined,"pista"),i=el("i");nom.title=k;i.style.width=v/max*100+"%";p.append(i);fila.append(nom,p,el("b",v));c.append(fila)});
-    return c}));
+
+    datos.forEach(([k,eqs])=>{
+      const fila=el("div",undefined,"fila");
+      fila.title=`Clic para ver los ${eqs.length} equipos de "${k}"`;
+      fila.onclick=()=>abrirDetalleGrafico(titulo,k,eqs);
+      const nom=el("span",k),p=el("div",undefined,"pista"),i=el("i");
+      i.style.width=(eqs.length/max*100)+"%";
+      if(titulo==="Adiciones de Hardware" && k!=="Sin adiciones")i.style.background="#1e7b34";
+      p.append(i);
+      fila.append(nom,p,el("b",eqs.length));
+      c.append(fila);
+    });
+    return c;
+  }));
 }
 
 // ---------- Desplegables de Accesorios y Hardware ----------
@@ -703,6 +875,7 @@ function aplicarGuardadoFinal(n,datosPrevios){
   guardar();
   $("ficha").close();
   pintar();
+  if($("modalDetalleGrafico").open)$("modalDetalleGrafico").close();
 }
 
 function procesarFlujoEstados(n,datosPrevios){
@@ -851,6 +1024,7 @@ $("formDisponible").onsubmit=ev=>{
   flujoPendiente=null;
   $("modalDisponible").close();
   $("ficha").close();
+  if($("modalDetalleGrafico").open)$("modalDetalleGrafico").close();
   guardar();
   pintar();
 };
@@ -890,7 +1064,7 @@ $("formPrestamo").onsubmit=ev=>{
 };
 
 $("borrar").onclick=()=>{if(!confirm("¿Eliminar este equipo? Si salió de servicio, es mejor marcarlo \"DE BAJA\"."))return;
-  db.equipos=db.equipos.filter(x=>x!==editando);cambio(editando.serial,"Equipo eliminado del inventario");guardar();$("ficha").close();pintar()};
+  db.equipos=db.equipos.filter(x=>x!==editando);cambio(editando.serial,"Equipo eliminado del inventario");guardar();$("ficha").close();if($("modalDetalleGrafico").open)$("modalDetalleGrafico").close();pintar()};
 $("cancelar").onclick=()=>$("ficha").close();$("nuevo").onclick=()=>abrir();
 
 // ---------- Exportar ----------
