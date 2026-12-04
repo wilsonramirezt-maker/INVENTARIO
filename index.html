@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inventario de equipos</title>
+<title>Inventario de equipos | ORBE - Coltanques</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#f3f4f6;color:#1f2933;font-size:14px}
 header{background:#1f2933;color:#fff;padding:18px 28px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-h1{margin:0;font-size:20px}header small{opacity:.75}main{max-width:1200px;margin:22px auto;padding:0 16px}
+h1{margin:0;font-size:20px}header small{opacity:.75}main{max-width:1280px;margin:22px auto;padding:0 16px}
 button,.btn{border:0;border-radius:8px;padding:10px 16px;font:600 14px "Segoe UI",system-ui,sans-serif;cursor:pointer;background:#d52b1e;color:#fff}
 .sec{background:#fff;color:#1f2933;border:1px solid #cbd2d9}
 nav{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}nav button{background:transparent;color:#616e7c}nav button.activa{background:#1f2933;color:#fff}
@@ -14,7 +14,7 @@ nav{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}nav button{background
 .card b{display:block;font-size:32px}.card.activa{border-color:var(--c)}
 .barra{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 input,select,textarea{font:inherit;padding:9px 11px;border:1px solid #cbd2d9;border-radius:8px;background:#fff;color:inherit}
-#buscar{flex:1;min-width:220px}
+#buscar{flex:1;min-width:240px}
 .panel{background:#fff;border-radius:12px;overflow-x:auto}table{width:100%;border-collapse:collapse}
 th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #e4e7eb}th{font-size:12px;color:#616e7c;text-transform:uppercase;cursor:pointer;white-space:nowrap}
 .tag{border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--f);color:var(--c)}
@@ -22,15 +22,15 @@ th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #e4e7eb}th{font-
 .vacio{padding:34px;text-align:center;color:#616e7c}
 .graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
 .grafico{background:#fff;border-radius:12px;padding:16px 18px}.grafico h3{margin:0 0 12px;font-size:15px}
-.fila{display:grid;grid-template-columns:130px 1fr 40px;gap:10px;align-items:center;margin:7px 0}
+.fila{display:grid;grid-template-columns:150px 1fr 40px;gap:10px;align-items:center;margin:7px 0}
 .fila span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pista{background:#e4e7eb;border-radius:6px;height:14px}.pista i{display:block;height:100%;border-radius:6px;background:#d52b1e}
 .aviso{background:#fef0c7;border-radius:8px;padding:10px 14px;margin-bottom:14px}
-dialog{border:0;border-radius:12px;padding:22px;width:min(760px,94vw);box-shadow:0 20px 60px #0005}dialog::backdrop{background:#0007}
+dialog{border:0;border-radius:12px;padding:22px;width:min(780px,94vw);box-shadow:0 20px 60px #0005}dialog::backdrop{background:#0007}
 .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}
 .campos label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#616e7c;font-weight:600}.campos .ancho{grid-column:1/-1}
 .acciones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 </style></head><body>
-<header><div><h1>Inventario de equipos</h1><small id="resumen"></small></div><button id="nuevo">+ Agregar equipo</button></header>
+<header><div><h1>Inventario de equipos &mdash; ORBE / Coltanques</h1><small id="resumen"></small></div><button id="nuevo">+ Agregar equipo</button></header>
 <main>
 <div id="aviso" class="aviso" hidden></div>
 <nav><button data-vista="inventario" class="activa">Inventario</button><button data-vista="graficos">Gr&aacute;ficos</button><button data-vista="historial">Historial</button><button data-vista="datos">Importar y respaldo</button></nav>
@@ -38,9 +38,8 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(760px,94vw);box-shadow
 <section id="inventario">
   <div class="cards" id="cards"></div>
   <div class="barra">
-    <input id="buscar" type="search" placeholder="Buscar por nombre, serial, usuario, modelo...">
-    <select id="fSede"></select><select id="fArea"></select><select id="fModelo"></select>
-    <select id="fGarantia"><option value="">Garant&iacute;a: todas</option><option value="vencida">Vencida</option><option value="pronto">Vence en 90 d&iacute;as</option></select>
+    <input id="buscar" type="search" placeholder="Buscar por serie, activo, usuario, cédula, cargo, modelo, MAC...">
+    <select id="fSede"></select><select id="fArea"></select><select id="fCargo"></select><select id="fTipo"></select><select id="fModelo"></select>
   </div>
   <div class="panel"><table><thead><tr id="cab"></tr></thead><tbody id="cuerpo"></tbody></table><div class="vacio" id="vacio"></div></div>
   <div class="barra" style="margin-top:14px">
@@ -50,11 +49,11 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(760px,94vw);box-shadow
 </section>
 
 <section id="graficos" hidden><div class="graficos" id="zonaGraficos"></div></section>
-<section id="historial" hidden><div class="panel"><table><thead><tr><th>Fecha</th><th>Serial</th><th>Cambio</th></tr></thead><tbody id="cuerpoHist"></tbody></table></div></section>
+<section id="historial" hidden><div class="panel"><table><thead><tr><th>Fecha</th><th>Serie</th><th>Cambio</th></tr></thead><tbody id="cuerpoHist"></tbody></table></div></section>
 
 <section id="datos" hidden>
   <div class="grafico"><h3>Importar desde Excel</h3>
-    <p>Descarga la plantilla, ll&eacute;nala en Excel y gu&aacute;rdala como <b>CSV UTF-8</b>. Los equipos se identifican por el serial: si ya existe, se actualiza; las celdas vac&iacute;as no borran datos.</p>
+    <p>Descarga la plantilla, ll&eacute;nala en Excel y gu&aacute;rdala como <b>CSV UTF-8</b>. Los equipos se identifican por la columna <b>Serie</b>: si ya existe, se actualiza; las celdas vac&iacute;as no borran datos.</p>
     <div class="barra"><button class="sec" id="plantilla">Descargar plantilla</button><button id="importar">Importar CSV</button></div></div>
   <div class="grafico" style="margin-top:14px"><h3>Respaldo</h3>
     <p>Los datos se guardan <b>solo en este navegador y este equipo</b>. Descarga un respaldo despu&eacute;s de hacer cambios.</p>
@@ -68,37 +67,51 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(760px,94vw);box-shadow
 <div class="acciones"><button type="button" class="sec" id="borrar" style="margin-right:auto">Eliminar</button><button type="button" class="sec" id="cancelar">Cancelar</button><button type="submit">Guardar</button></div></form></dialog>
 
 <script>
-const CAMPOS=[["serial","Serial"],["placa","Placa"],["usuario","Usuario asignado"],["sede","Sede"],["area","Área"],["estado","Estado"],
-["modelo","Modelo"],["producto","Numero de producto"],["mac","MAC"],["procesador","Procesador"],["ram","RAM (GB)"],["disco","Disco (GB)"],["so","Sistema operativo"],["productocargador","Numero de procuto cargador"],["sncargador","Serie cargador"],["obs","Observaciones"]];
+const CAMPOS=[
+  ["sede","Ubicación o Sede"],
+  ["area","Area"],
+  ["cargo","CARGO"],
+  ["cedula","Cédula"],
+  ["estado","Estado"],
+  ["usuario","Usuario"],
+  ["tipo","Tipo de equipo"],
+  ["modelo","Modelo del equipo"],
+  ["producto","Número de Producto o parte"],
+  ["serial","Serie"],
+  ["activo","Activo"],
+  ["mac","MAC"],
+  ["ram","RAM (GB)"],
+  ["disco","Disco (GB)"],
+  ["so","Sistema operativo"],
+  ["productocargador","Número de Producto Cargador"],
+  ["sncargador","Serie Cargador"],
+  ["obs","Observaciones"]
+];
 const ESTADOS={"Activo":["#1e7b34","#dcf5e0"],"En bodega":["#1d4ed8","#dbeafe"],"En reparación":["#93670a","#fef0c7"],"De baja":["#b42318","#fee4e2"]};
-const COLUMNAS=["serial","equipo","usuario","sede","area","modelo","garantia","estado"];
+const TIPOS=["Laptop","Escritorio","Todo en uno (AIO)","Monitor","Impresora / Escáner","Tablet / Celular","Otro"];
+const COLUMNAS=["serial","activo","usuario","cargo","sede","area","tipo","modelo","estado"];
 const CLAVE="inventario-equipos-v1", NOMBRE=Object.fromEntries(CAMPOS), $=i=>document.getElementById(i);
-let db={equipos:[],historial:[],respaldo:null,cambios:false}, filtroEstado=null, orden="equipo", asc=true, editando=null, puedeGuardar=true;
+let db={equipos:[],historial:[],respaldo:null,cambios:false}, filtroEstado=null, orden="serial", asc=true, editando=null, puedeGuardar=true;
 
 try{const g=localStorage.getItem(CLAVE);if(g)db=JSON.parse(g)}catch(e){puedeGuardar=false}
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(db));puedeGuardar=true}catch(e){puedeGuardar=false}}
 function cambio(serial,texto){db.historial.unshift({fecha:new Date().toLocaleString("es-CO"),serial,texto});db.historial=db.historial.slice(0,2000);db.cambios=true}
 function el(t,texto,clase){const e=document.createElement(t);if(texto!==undefined)e.textContent=texto;if(clase)e.className=clase;return e}
-const plano=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+const plano=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const hoy=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-function fechaISO(t){t=String(t||"").trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/),a,me,d;
-  if(m)[,a,me,d]=m;else{m=t.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);if(!m)return "";[,d,me,a]=m}
-  const s=`${a}-${String(me).padStart(2,"0")}-${String(d).padStart(2,"0")}`,f=new Date(s+"T00:00:00Z");
-  return !isNaN(f)&&f.toISOString().slice(0,10)===s?s:""}
-function garantia(e){if(!e.garantia)return "";const dias=(Date.parse(e.garantia)-Date.parse(hoy()))/864e5;return dias<0?"vencida":dias<=90?"pronto":"vigente"}
 
 function filtrados(){
   const q=plano($("buscar").value).split(/\s+/).filter(Boolean);
   return db.equipos.filter(e=>(!filtroEstado||e.estado===filtroEstado)&&(!$("fSede").value||e.sede===$("fSede").value)
-    &&(!$("fArea").value||e.area===$("fArea").value)&&(!$("fModelo").value||e.modelo===$("fModelo").value)
-    &&(!$("fGarantia").value||garantia(e)===$("fGarantia").value)
+    &&(!$("fArea").value||e.area===$("fArea").value)&&(!$("fCargo").value||e.cargo===$("fCargo").value)
+    &&(!$("fTipo").value||e.tipo===$("fTipo").value)&&(!$("fModelo").value||e.modelo===$("fModelo").value)
     &&q.every(p=>CAMPOS.some(([k])=>plano(e[k]).includes(p))))
     .sort((a,b)=>String(a[orden]||"").localeCompare(String(b[orden]||""),"es",{numeric:true})*(asc?1:-1));
 }
 function opciones(id,campo,titulo){const s=$(id),v=s.value,vals=[...new Set(db.equipos.map(e=>e[campo]).filter(Boolean))].sort();
   s.replaceChildren(new Option(titulo,""),...vals.map(x=>new Option(x,x)));s.value=vals.includes(v)?v:""}
 function pintar(){
-  opciones("fSede","sede","Sede: todas");opciones("fArea","area","Área: todas");opciones("fModelo","modelo","Modelo: todos");
+  opciones("fSede","sede","Ubicación o Sede: todas");opciones("fArea","area","Area: todas");opciones("fCargo","cargo","Cargo: todos");opciones("fTipo","tipo","Tipo: todos");opciones("fModelo","modelo","Modelo: todos");
   const tarjetas=[["Total","#1f2933",null],...Object.entries(ESTADOS).map(([k,[c]])=>[k,c,k])];
   $("cards").replaceChildren(...tarjetas.map(([t,c,k])=>{const b=el("button",undefined,"card"+(filtroEstado===k&&k?" activa":""));b.style.setProperty("--c",c);
     b.append(el("b",db.equipos.filter(e=>!k||e.estado===k).length),t);b.onclick=()=>{filtroEstado=filtroEstado===k?null:k;pintar()};return b}));
@@ -106,10 +119,10 @@ function pintar(){
   const lista=filtrados();
   $("cuerpo").replaceChildren(...lista.map(e=>{const tr=el("tr");
     COLUMNAS.forEach(k=>{const td=el("td");
-      if(k==="estado"){const t=el("span",e.estado,"tag"),[c,f]=ESTADOS[e.estado];t.style.setProperty("--c",c);t.style.setProperty("--f",f);td.append(t)}
-      else{td.textContent=e[k]||"-";if(k==="garantia"&&["vencida","pronto"].includes(garantia(e))){td.style.color=garantia(e)==="vencida"?"#b42318":"#93670a";td.style.fontWeight="600"}}
+      if(k==="estado"){const t=el("span",e.estado,"tag"),[c,f]=ESTADOS[e.estado]||["#1f2933","#e4e7eb"];t.style.setProperty("--c",c);t.style.setProperty("--f",f);td.append(t)}
+      else{td.textContent=e[k]||"-"}
       tr.append(td)});
-    const b=el("button","Editar","link");b.onclick=()=>abrir(e);const td=el("td");td.append(b);tr.append(td);return tr}));
+    const b=el("button","Ver / Editar","link");b.onclick=()=>abrir(e);const td=el("td");td.append(b);tr.append(td);return tr}));
   $("vacio").hidden=lista.length>0;
   $("vacio").textContent=db.equipos.length?"Ningún equipo coincide con la búsqueda.":"Aún no hay equipos. Agrega uno, importa un CSV o carga los datos de ejemplo en \"Importar y respaldo\".";
   $("cuenta").textContent=`Se exportan los ${lista.length} equipos que ves (de ${db.equipos.length}).`;
@@ -121,8 +134,16 @@ function pintar(){
   $("cuerpoHist").replaceChildren(...db.historial.slice(0,300).map(h=>{const tr=el("tr");tr.append(el("td",h.fecha),el("td",h.serial),el("td",h.texto));return tr}));
 }
 function graficos(){
-  const g=[["Por estado",e=>e.estado],["Por sede",e=>e.sede],["Por área",e=>e.area],["Por modelo",e=>e.modelo],["Por RAM",e=>e.ram&&e.ram+" GB"],["Por sistema operativo",e=>e.so],
-    ["Garantía",e=>({vencida:"Vencida",pronto:"Vence en 90 días",vigente:"Vigente"})[garantia(e)]]];
+  const g=[
+    ["Por estado",e=>e.estado],
+    ["Por Tipo de equipo",e=>e.tipo],
+    ["Por Ubicación o Sede",e=>e.sede],
+    ["Por Area",e=>e.area],
+    ["Por Cargo",e=>e.cargo],
+    ["Por Modelo del equipo",e=>e.modelo],
+    ["Por RAM",e=>e.ram&&e.ram+" GB"],
+    ["Por Sistema operativo",e=>e.so]
+  ];
   $("zonaGraficos").replaceChildren(...g.map(([titulo,f])=>{const n=new Map();db.equipos.forEach(e=>{const k=f(e)||"Sin dato";n.set(k,(n.get(k)||0)+1)});
     let datos=[...n].sort((a,b)=>b[1]-a[1]);if(datos.length>8)datos=[...datos.slice(0,7),["Otros",datos.slice(7).reduce((s,x)=>s+x[1],0)]];
     const max=Math.max(1,...datos.map(x=>x[1])),c=el("div",undefined,"grafico");c.append(el("h3",titulo));
@@ -132,18 +153,22 @@ function graficos(){
 }
 
 function abrir(e){
-  editando=e||null;$("tituloFicha").textContent=e?"Editar equipo":"Agregar equipo";$("borrar").hidden=!e;
+  editando=e||null;$("tituloFicha").textContent=e?"Detalle / Editar equipo":"Agregar equipo";$("borrar").hidden=!e;
   $("campos").replaceChildren(...CAMPOS.map(([k,n])=>{const l=el("label",n+(k==="serial"?" *":""));let i;
     if(k==="estado"){i=el("select");i.append(...Object.keys(ESTADOS).map(x=>new Option(x,x)))}
+    else if(k==="tipo"){i=el("select");i.append(...TIPOS.map(x=>new Option(x,x)))}
     else if(k==="obs"){i=el("textarea");i.rows=3;l.className="ancho"}
-    else{i=el("input");if(k==="compra"||k==="garantia")i.type="date";if(k==="ram"||k==="disco"){i.type="number";i.min=0;i.step="any"}}
-    i.name=k;i.required=k==="serial";i.value=e?e[k]||(k==="estado"?"Activo":""):(k==="estado"?"Activo":"");l.append(i);return l}));
+    else{i=el("input");if(k==="ram"||k==="disco"){i.type="number";i.min=0;i.step="any"}}
+    i.name=k;i.required=k==="serial";
+    const def=k==="estado"?"Activo":k==="tipo"?"Laptop":"";
+    i.value=e?(e[k]||def):def;
+    l.append(i);return l}));
   $("ficha").showModal();
 }
 $("forma").onsubmit=ev=>{
   ev.preventDefault();const f=new FormData($("forma")),n=Object.fromEntries(CAMPOS.map(([k])=>[k,String(f.get(k)||"").trim()]));
-  if(!n.serial)return alert("El serial es obligatorio.");
-  if(db.equipos.some(x=>x!==editando&&plano(x.serial)===plano(n.serial)))return alert("Ya existe un equipo con ese serial.");
+  if(!n.serial)return alert("La Serie es obligatoria.");
+  if(db.equipos.some(x=>x!==editando&&plano(x.serial)===plano(n.serial)))return alert("Ya existe un equipo con esa Serie.");
   if(editando){const d=CAMPOS.filter(([k])=>(editando[k]||"")!==n[k]).map(([k,t])=>`${t}: "${editando[k]||""}" → "${n[k]}"`);
     if(d.length){Object.assign(editando,n);cambio(n.serial,d.join("; "))}}
   else{db.equipos.push(n);cambio(n.serial,"Equipo agregado")}
@@ -157,7 +182,7 @@ $("cancelar").onclick=()=>$("ficha").close();$("nuevo").onclick=()=>abrir();
 function bajar(nombre,contenido,tipo){const a=el("a");a.href=URL.createObjectURL(new Blob([contenido],{type:tipo}));a.download=nombre;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const matriz=lista=>[CAMPOS.map(c=>c[1]),...lista.map(e=>CAMPOS.map(([k])=>e[k]||""))];
 const celdaCsv=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
-const aCsv=m=>"﻿"+m.map(f=>f.map(celdaCsv).join(";")).join("\r\n");
+const aCsv=m=>"\uFEFF"+m.map(f=>f.map(celdaCsv).join(";")).join("\r\n");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
 $("csv").onclick=()=>bajar(`inventario_${hoy()}.csv`,aCsv(matriz(filtrados())),"text/csv");
 $("html").onclick=()=>{const m=matriz(filtrados());
@@ -188,7 +213,7 @@ function libro(m){
 $("xlsx").onclick=()=>bajar(`inventario_${hoy()}.xlsx`,libro(matriz(filtrados())),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
 // ---------- Importar ----------
-function leerCsv(t){t=t.replace(/^﻿/,"");const p=t.split(/\r?\n/)[0],sep=[";",",","\t"].sort((a,b)=>p.split(b).length-p.split(a).length)[0];
+function leerCsv(t){t=t.replace(/^\uFEFF/,"");const p=t.split(/\r?\n/)[0],sep=[";",",","\t"].sort((a,b)=>p.split(b).length-p.split(a).length)[0];
   const filas=[];let f=[],c="",q=false;
   for(let i=0;i<t.length;i++){const x=t[i];
     if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}
@@ -199,19 +224,19 @@ function leerCsv(t){t=t.replace(/^﻿/,"");const p=t.split(/\r?\n/)[0],sep=[";",
 function importar(texto){
   const [cab,...filas]=leerCsv(texto);if(!cab)return alert("El archivo está vacío.");
   const claves=cab.map(h=>(CAMPOS.find(([k,n])=>plano(h)===plano(n)||plano(h)===k)||[])[0]);
-  if(!claves.includes("serial"))return alert("Falta la columna \"Serial\". Usa la plantilla.");
+  if(!claves.includes("serial"))return alert("Falta la columna \"Serie\". Usa la plantilla.");
   let nuevos=0,act=0,sin=0,raros=0;const copia=db.equipos.map(e=>({...e})),indice=new Map(copia.map(e=>[plano(e.serial),e])),tocados=[];
   for(const r of filas){const d={};
     claves.forEach((k,i)=>{let v=(r[i]||"").trim().replace(/^'(?=[=+\-@])/,"");if(!k||!v)return;
-      if(k==="compra"||k==="garantia"){v=fechaISO(v);if(!v){raros++;return}}
       if(k==="estado"){v=Object.keys(ESTADOS).find(x=>plano(x)===plano(v));if(!v){raros++;return}}
+      if(k==="tipo"){v=TIPOS.find(x=>plano(x)===plano(v));if(!v){raros++;return}}
       d[k]=v});
     if(!d.serial){sin++;continue}
     const e=indice.get(plano(d.serial));
     if(e){delete d.serial;if(Object.keys(d).some(k=>(e[k]||"")!==d[k])){Object.assign(e,d);act++;tocados.push([e.serial,"Actualizado por importación"])}}
-    else{const n={estado:"Activo",...d};copia.push(n);indice.set(plano(n.serial),n);nuevos++;tocados.push([n.serial,"Agregado por importación"])}}
+    else{const n={estado:"Activo",tipo:"Laptop",...d};copia.push(n);indice.set(plano(n.serial),n);nuevos++;tocados.push([n.serial,"Agregado por importación"])}}
   const sinCol=cab.filter((h,i)=>!claves[i]);
-  if(!confirm(`Equipos nuevos: ${nuevos}\nActualizados: ${act}\nFilas sin serial (omitidas): ${sin}\nFechas o estados no reconocidos (omitidos): ${raros}\nColumnas ignoradas: ${sinCol.join(", ")||"ninguna"}\n\n¿Aplicar?`))return;
+  if(!confirm(`Equipos nuevos: ${nuevos}\nActualizados: ${act}\nFilas sin serie (omitidas): ${sin}\nEstados o tipos no reconocidos (omitidos): ${raros}\nColumnas ignoradas: ${sinCol.join(", ")||"ninguna"}\n\n¿Aplicar?`))return;
   db.equipos=copia;tocados.forEach(([s,t])=>cambio(s,t));guardar();pintar();
 }
 const leer=async f=>{const b=await f.arrayBuffer();try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch(e){return new TextDecoder("windows-1252").decode(b)}};
@@ -228,15 +253,21 @@ $("archivoJson").onchange=async ev=>{const f=ev.target.files[0];ev.target.value=
     if(confirm(`Se reemplazarán los ${db.equipos.length} equipos actuales por los ${n.equipos.length} del respaldo. ¿Continuar?`)){db=n;guardar();pintar()}}
   catch(e){alert("Ese archivo no es un respaldo válido.")}};
 $("ejemplo").onclick=()=>{if(db.equipos.length)return alert("Solo se pueden cargar datos de ejemplo con el inventario vacío.");
-  const s=["Sede Norte","Sede Centro","Sede Sur"],a=["Académica","Financiera","Soporte","Admisiones"],mo=["ThinkBook 14 G8 IAL","Modelo ejemplo A","Modelo ejemplo B"];
-  for(let i=1;i<=24;i++)db.equipos.push({serial:"EJEMPLO"+String(i).padStart(3,"0"),equipo:"PC-EJEMPLO-"+String(i).padStart(2,"0"),usuario:"Usuario de ejemplo "+i,sede:s[i%3],area:a[i%4],
-    estado:i%11===0?"De baja":i%7===0?"En reparación":i%5===0?"En bodega":"Activo",modelo:mo[i%5%3],ram:i%3?"16":"8",disco:"512",so:"Windows 11",
-    garantia:["2026-06-30","2027-01-15","2028-05-20","2029-02-10"][i%4],demo:true});
+  const s=["Bogotá Principal","Medellín","Barranquilla"],a=["Operaciones","TI","Financiera","Logística"],ca=["Analista","Coordinador","Auxiliar","Supervisor"],mo=["ThinkBook 14 G8 IAL","HP ProBook 440 G10","Dell OptiPlex 7010"];
+  for(let i=1;i<=24;i++)db.equipos.push({
+    sede:s[i%3],area:a[i%4],cargo:ca[i%4],cedula:"102030"+String(100+i),
+    estado:i%11===0?"De baja":i%7===0?"En reparación":i%5===0?"En bodega":"Activo",
+    usuario:"Usuario Ejemplo "+i,tipo:i%3===2?"Escritorio":"Laptop",modelo:mo[i%3],producto:"P/N-21KG00"+i,
+    serial:"5CD2026"+String(i).padStart(3,"0"),activo:"COL-"+String(4500+i),
+    mac:`00:1B:44:11:3A:${String(10+i).padStart(2,"0")}`,
+    ram:i%3?"16":"8",disco:"512",so:"Windows 11 Pro",
+    productocargador:i%3===2?"":"ADLX65YDC3A",sncargador:i%3===2?"":"8SSA10R"+String(900+i),demo:true
+  });
   guardar();pintar();ver("inventario")};
 $("vaciar").onclick=()=>{if(prompt("Esto borra todo el inventario de este navegador. Escribe BORRAR para confirmar.")==="BORRAR"){db={equipos:[],historial:[],respaldo:null,cambios:false};filtroEstado=null;guardar();pintar()}};
 
 function ver(v){document.querySelectorAll("section").forEach(s=>s.hidden=s.id!==v);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("activa",b.dataset.vista===v))}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ver(b.dataset.vista));
-["buscar","fSede","fArea","fModelo","fGarantia"].forEach(i=>$(i).addEventListener("input",pintar));
+["buscar","fSede","fArea","fCargo","fTipo","fModelo"].forEach(i=>$(i).addEventListener("input",pintar));
 pintar();
 </script></body></html>
