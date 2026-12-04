@@ -95,7 +95,7 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 
 <section id="backup" hidden>
   <div class="grafico"><h3>Importar y exportar</h3>
-    <p>Importa equipos con la misma plantilla del inventario. El inventario general incluye inventario, backup y soporte.</p>
+    <p>Backup usa una plantilla corta con los datos del equipo; Soporte usa la plantilla del inventario. El inventario general incluye inventario, backup y soporte.</p>
     <div class="barra" style="margin:0">
       <button id="importarExtra">Importar CSV</button>
       <button class="sec" id="plantillaExtra">Descargar plantilla</button>
@@ -333,8 +333,11 @@ const CAMPOS=[
 
 const AREAS=["ADMINISTRACION","ALMACENAMIENTO Y DISTRIBUCION","COLCONSTRUC","COMPRAS Y ALMACEN","FINANZAS Y CONTRALORIA","GESTION COMERCIAL","HSEQ","MANTENIMIENTO","OPERACIONES","OPERACIONES CARGA SECA","OPERACIONES FLOTA PROPIA","OPERACIONES TERCEROS","PRESIDENCIA","SERVICIO AL CLIENTE","TALENTO HUMANO","TECNOLOGÍA","TRÁFICO Y SEGURIDAD"];
 const CON_ACTA=["INSTALADO","INSTALADO PRESTAMO"];
+// Unicos datos que se piden a los equipos de Backup
+const CAMPOS_BACKUP=["marca","modelo","producto","serial","activo","mac","productocargador","sncargador","ram","disco"];
 
 const CAMPOS_BLOQUEADOS=new Set(["serial","activo","mac","marca","modelo","tipo"]);
+const bloqueado=(e,k)=>CAMPOS_BLOQUEADOS.has(k)&&(k==="serial"||!!e[k]);
 
 const ESTADOS={
   "INSTALADO":["#1e7b34","#dcf5e0"],
@@ -454,6 +457,10 @@ function copiarEquipoTabla(e,btn){
     ["Actualización de hardware", textoHardware(e)],
     ["Acta firmada", e.acta||"-"]
   ];
+  if(grupoDe(e)==="BACKUP"){
+    const permitidos=[...CAMPOS_BACKUP.map(k=>NOMBRE[k]),"Accesorios","Actualización de hardware"];
+    filas.splice(0,filas.length,...filas.filter(f=>permitidos.includes(f[0])).sort((a,b)=>permitidos.indexOf(a[0])-permitidos.indexOf(b[0])));
+  }
   const filasHtml=filas.map(([titulo,val])=>`<tr><th style="border:1px solid #cbd2d9;padding:6px 10px;background:#f3f4f6;text-align:left;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(titulo)}</th><td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(val)}</td></tr>`).join("");
   const html=`<table style="border-collapse:collapse">${filasHtml}</table>`;
   const textoPlano=filas.map(([titulo,val])=>`${titulo}\t${val}`).join("\n");
@@ -503,7 +510,7 @@ function filaEquipo(e,columnas){
   columnas.forEach(k=>{const td=el("td");
     if(k==="estado"){const t=el("span",e.estado,"tag"),[c,f]=ESTADOS[e.estado]||["#1f2933","#e4e7eb"];t.style.setProperty("--c",c);t.style.setProperty("--f",f);td.append(t)}
     else if(k==="acta"&&CON_ACTA.includes(e.estado)){const t=el("span",e.acta||"SIN DATO","tag"),[c,f]=e.acta==="SI"?["#1e7b34","#dcf5e0"]:e.acta==="NO"?["#b42318","#fee2e2"]:["#93670a","#fef3c7"];t.style.setProperty("--c",c);t.style.setProperty("--f",f);td.append(t)}
-    else td.textContent=e[k]||"-";
+    else td.textContent=k==="ram"?textoRamCompleto(e):k==="disco"?textoDiscoCompleto(e):e[k]||"-";
     tr.append(td)});
   const td=el("td"),wrap=el("div",undefined,"acciones-fila");
   const copiar=el("button",undefined,"btn-mini btn-ico");
@@ -524,8 +531,9 @@ function pintarExtra(){
   document.querySelectorAll(".sub button").forEach(b=>{const g=b.dataset.grupo;b.textContent=`${nombreGrupo(g)} (${db.equipos.filter(e=>grupoDe(e)===g).length})`;b.classList.toggle("activa",g===grupoExtra)});
   $("notaGrupo").textContent=grupoExtra==="SOPORTE"?"Equipos con soporte que no se cobran al proyecto. No cuentan en el inventario.":"Equipos de respaldo. No cuentan en el inventario.";
   $("importarExtra").textContent=`Importar CSV a ${nombreGrupo(grupoExtra)}`;
-  $("cabExtra").replaceChildren(...COLUMNAS_EXTRA.map(k=>el("th",NOMBRE[k])),el("th","Acciones"));
-  $("cuerpoExtra").replaceChildren(...lista.map(e=>filaEquipo(e,COLUMNAS_EXTRA)));
+  const columnas=grupoExtra==="BACKUP"?CAMPOS_BACKUP:COLUMNAS_EXTRA;
+  $("cabExtra").replaceChildren(...columnas.map(k=>el("th",NOMBRE[k])),el("th","Acciones"));
+  $("cuerpoExtra").replaceChildren(...lista.map(e=>filaEquipo(e,columnas)));
   $("vacioExtra").hidden=lista.length>0;
   $("vacioExtra").textContent=delGrupo.length?"Ningún equipo coincide con la búsqueda.":`Aún no hay equipos en ${nombreGrupo(grupoExtra)}.`;
 }
@@ -895,7 +903,7 @@ function abrir(e){
     const def=k==="estado"?"INSTALADO":k==="tipo"?"Laptop":"";
     i.value=e?(e[k]||def):def;
 
-    if(e && CAMPOS_BLOQUEADOS.has(k)){
+    if(e && bloqueado(e,k)){
       i.disabled=true;
       i.title="Campo fijo del activo (no editable)";
     }
@@ -913,6 +921,13 @@ function abrir(e){
   });
   const donde=e?grupoDe(e):grupoNuevo;
   if(donde!=="INVENTARIO")$("tituloFicha").textContent+=` — ${nombreGrupo(donde)}`;
+
+  if(donde==="BACKUP"){
+    estado.value="DISPONIBLE";mostrarActa();
+    const porCampo=new Map([...$("campos").children].map(c=>[c.querySelector("[name]").name,c]));
+    porCampo.forEach(c=>c.hidden=true);
+    CAMPOS_BACKUP.forEach(k=>{const c=porCampo.get(k);c.hidden=false;$("campos").append(c)});
+  }
 
   tempAccesorios=e&&Array.isArray(e.accesorios)?e.accesorios.map(x=>({...x})):[];
   tempHardware=e&&Array.isArray(e.hardware)?[...e.hardware]:[];
@@ -1019,7 +1034,7 @@ function procesarFlujoEstados(n,datosPrevios){
   if(n.areaEsNueva){if(n.area&&n.estado!=="DISPONIBLE"&&n.estado!=="DE BAJA"&&!buscarArea(n.area))db.areas.push(n.area);delete n.areaEsNueva}
   const cambioDeEstado=!editando || datosPrevios.estado!==n.estado;
 
-  if(n.estado==="DISPONIBLE" && cambioDeEstado && (editando || n.grupo==="INVENTARIO")){
+  if(n.estado==="DISPONIBLE" && cambioDeEstado && n.grupo!=="BACKUP" && (editando || n.grupo==="INVENTARIO")){
     flujoPendiente={n,datosPrevios};
     $("fechaBackup").value=ahoraLocal();
     $("fechaFormateo").value=ahoraLocal();
@@ -1073,7 +1088,7 @@ $("forma").onsubmit=ev=>{
   ev.preventDefault();
   const f=new FormData($("forma"));
   const n=Object.fromEntries(CAMPOS.map(([k])=>{
-    if(editando && CAMPOS_BLOQUEADOS.has(k))return [k,editando[k]||""];
+    if(editando && bloqueado(editando,k))return [k,editando[k]||""];
     return [k,String(f.get(k)||"").trim()];
   }));
   n.discoUnidad=String(f.get("discoUnidad")||"GB");
@@ -1081,6 +1096,11 @@ $("forma").onsubmit=ev=>{
   n.hardware=[...tempHardware];
   n.grupo=editando?grupoDe(editando):grupoNuevo;
   if(!CON_ACTA.includes(n.estado))n.acta="";
+
+  if(n.grupo==="BACKUP"){
+    CAMPOS.forEach(([k])=>{if(!CAMPOS_BACKUP.includes(k))n[k]=editando?(editando[k]||""):""});
+    n.estado="DISPONIBLE";n.acta="";
+  }
 
   if(!n.serial)return alert("La Serie es obligatoria.");
   const repetido=db.equipos.find(x=>x!==editando&&plano(x.serial)===plano(n.serial));
@@ -1095,7 +1115,7 @@ $("forma").onsubmit=ev=>{
 
   const datosPrevios=editando?{...editando}:{};
 
-  if(n.obs){
+  if(n.obs && n.grupo!=="BACKUP"){
     datosObsPendientes={n,datosPrevios};
     $("textoObsModal").textContent=n.obs;
     $("modalObs").showModal();
@@ -1300,7 +1320,7 @@ function importar(texto,grupo="INVENTARIO"){
     if(p==="serial")return "serial";
     if(p==="disco (gb)"||p==="disco")return "disco";
     return (CAMPOS.find(([k,n])=>p===plano(n)||p===k)||[])[0];
-  });
+  }).map(k=>grupo==="BACKUP"&&!CAMPOS_BACKUP.includes(k)?undefined:k);
   let nuevos=0,act=0,sin=0,raros=0;const otroGrupo=[],areasMalas=new Set();const copia=db.equipos.map(e=>({...e})),indice=new Map(copia.map(e=>[plano(e.serial),e])),tocados=[];
   for(const r of filas){const d={};
     claves.forEach((k,i)=>{let v=(r[i]||"").trim().replace(/^'(?=[=+\-@])/,"");if(!k||!v)return;
@@ -1338,7 +1358,7 @@ function importar(texto,grupo="INVENTARIO"){
       const diffs=registrarDiferencias(e,{...e,...d});
       if(diffs.length){Object.assign(e,d);act++;tocados.push([e.serial,`Actualizado por importación: ${diffs.join(" | ")}`])}
     }
-    else{const n={estado:grupo==="BACKUP"?"DISPONIBLE":"INSTALADO",tipo:"Laptop",discoUnidad:"GB",...d,grupo};if(!CON_ACTA.includes(n.estado))n.acta="";copia.push(n);indice.set(plano(n.serial),n);nuevos++;tocados.push([n.serial,`Agregado por importación (${n.estado})`])}}
+    else{const n={estado:grupo==="BACKUP"?"DISPONIBLE":"INSTALADO",tipo:grupo==="BACKUP"?"":"Laptop",discoUnidad:"GB",...d,grupo};if(!CON_ACTA.includes(n.estado))n.acta="";copia.push(n);indice.set(plano(n.serial),n);nuevos++;tocados.push([n.serial,`Agregado por importación (${n.estado})`])}}
   const sinCol=cab.filter((h,i)=>!claves[i]);
   if(!confirm(`Se importa en: ${nombreGrupo(grupo)}\nEquipos nuevos: ${nuevos}\nActualizados: ${act}\nFilas sin serie (omitidas): ${sin}\nEstados o actas no reconocidos (omitidos): ${raros}\nÁreas fuera de la lista (no se cargan): ${[...areasMalas].join(", ")||"ninguna"}\nSeries que ya están en otro grupo (omitidas): ${otroGrupo.join(", ")||"ninguna"}\nColumnas ignoradas: ${sinCol.join(", ")||"ninguna"}\n\n¿Aplicar?`))return;
   db.equipos=copia;tocados.forEach(([s,t])=>cambio(s,t));guardar();pintar();
@@ -1347,7 +1367,10 @@ const leer=async f=>{const b=await f.arrayBuffer();try{return new TextDecoder("u
 let grupoImportar="INVENTARIO";
 $("importar").onclick=()=>{grupoImportar="INVENTARIO";$("archivoCsv").click()};
 $("importarExtra").onclick=()=>{grupoImportar=grupoExtra;$("archivoCsv").click()};
-$("plantillaExtra").onclick=()=>$("plantilla").click();
+$("plantillaExtra").onclick=()=>{
+  if(grupoExtra!=="BACKUP")return $("plantilla").click();
+  bajar("plantilla_backup.csv",aCsv([CAMPOS_BACKUP.map(k=>k==="disco"?"Disco (GB)":NOMBRE[k])]),"text/csv");
+};
 $("archivoCsv").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(f)importar(await leer(f),grupoImportar)};
 $("plantilla").onclick=()=>bajar("plantilla_inventario.csv",aCsv([CAMPOS.map(c=>c[0]==="disco"?"Disco (GB)":c[1])]),"text/csv");
 
