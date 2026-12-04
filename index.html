@@ -5,30 +5,38 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#f3f4f6;color:#1f2933;font-size:14px}
 header{background:#1f2933;color:#fff;padding:18px 28px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-h1{margin:0;font-size:20px}header small{opacity:.75}main{max-width:1280px;margin:22px auto;padding:0 16px}
+h1{margin:0;font-size:20px}header small{opacity:.75}main{max-width:1320px;margin:22px auto;padding:0 16px}
 button,.btn{border:0;border-radius:8px;padding:10px 16px;font:600 14px "Segoe UI",system-ui,sans-serif;cursor:pointer;background:#d52b1e;color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
 .sec{background:#fff;color:#1f2933;border:1px solid #cbd2d9}
+.peligro{background:#b42318;color:#fff}
 nav{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}nav button{background:transparent;color:#616e7c}nav button.activa{background:#1f2933;color:#fff}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
-.card{background:#fff;border-radius:12px;padding:14px 18px;border:2px solid transparent;border-left:6px solid var(--c);text-align:left;color:#1f2933}
-.card b{display:block;font-size:32px}.card.activa{border-color:var(--c)}
-.barra{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:18px}
+.card{background:#fff;border-radius:12px;padding:12px 15px;border:2px solid transparent;border-left:6px solid var(--c);text-align:left;color:#1f2933}
+.card b{display:block;font-size:28px}.card span{font-size:12px;font-weight:600}.card.activa{border-color:var(--c)}
+.barra{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 input,select,textarea{font:inherit;padding:9px 11px;border:1px solid #cbd2d9;border-radius:8px;background:#fff;color:inherit}
-#buscar{flex:1;min-width:240px}
+#buscar,#buscarHist{flex:1;min-width:240px}
 .panel{background:#fff;border-radius:12px;overflow-x:auto}table{width:100%;border-collapse:collapse}
 th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #e4e7eb}th{font-size:12px;color:#616e7c;text-transform:uppercase;cursor:pointer;white-space:nowrap}
-.tag{border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--f);color:var(--c)}
-.link{background:none;color:#1d4ed8;padding:0;text-decoration:underline}
+.tag{border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--f);color:var(--c)}
+.link{background:none;color:#1d4ed8;padding:0;text-decoration:underline;font-weight:600}
+.link-del{background:none;color:#b42318;padding:0;text-decoration:underline;font-weight:600}
 .vacio{padding:34px;text-align:center;color:#616e7c}
 .graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
 .grafico{background:#fff;border-radius:12px;padding:16px 18px}.grafico h3{margin:0 0 12px;font-size:15px}
 .fila{display:grid;grid-template-columns:150px 1fr 40px;gap:10px;align-items:center;margin:7px 0}
 .fila span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pista{background:#e4e7eb;border-radius:6px;height:14px}.pista i{display:block;height:100%;border-radius:6px;background:#d52b1e}
 .aviso{background:#fef0c7;border-radius:8px;padding:10px 14px;margin-bottom:14px}
-dialog{border:0;border-radius:12px;padding:22px;width:min(780px,94vw);box-shadow:0 20px 60px #0005}dialog::backdrop{background:#0007}
+dialog{border:0;border-radius:12px;padding:22px;width:min(800px,94vw);box-shadow:0 20px 60px #0006}dialog::backdrop{background:#0007}
+dialog.chico{width:min(500px,94vw)}
 .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}
 .campos label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#616e7c;font-weight:600}.campos .ancho{grid-column:1/-1}
-.acciones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.acciones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.caja-bodega{background:#f8fafc;border:1px solid #cbd2d9;border-left:4px solid #1d4ed8;border-radius:8px;padding:12px 14px;margin-top:12px}
+.caja-bodega h4{margin:0 0 8px;font-size:13px;color:#1f2933}
+.caja-bodega ul{margin:0;padding-left:18px;font-size:13px;color:#334155;display:flex;flex-direction:column;gap:6px}
+.alerta-box{background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:14px;margin:12px 0;line-height:1.5;color:#78350f}
 </style></head><body>
 <header><div><h1>Inventario de equipos &mdash; ORBE / Coltanques</h1><small id="resumen"></small></div><button id="nuevo">+ Agregar equipo</button></header>
 <main>
@@ -49,7 +57,29 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(780px,94vw);box-shadow
 </section>
 
 <section id="graficos" hidden><div class="graficos" id="zonaGraficos"></div></section>
-<section id="historial" hidden><div class="panel"><table><thead><tr><th>Fecha</th><th>Serie</th><th>Cambio</th></tr></thead><tbody id="cuerpoHist"></tbody></table></div></section>
+
+<section id="historial" hidden>
+  <div class="barra">
+    <input id="buscarHist" type="search" placeholder="Filtrar historial por serie, usuario, estado o detalle del cambio...">
+    <button class="sec" id="borrarSelHist" disabled>Eliminar seleccionados (0)</button>
+    <button class="peligro" id="vaciarHist">Borrar todo el historial</button>
+  </div>
+  <div class="panel">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px;cursor:default"><input type="checkbox" id="selTodoHist" title="Seleccionar todos los visibles"></th>
+          <th>Fecha y hora</th>
+          <th>Serie</th>
+          <th>Detalle del cambio</th>
+          <th style="width:80px;cursor:default">Acci&oacute;n</th>
+        </tr>
+      </thead>
+      <tbody id="cuerpoHist"></tbody>
+    </table>
+    <div class="vacio" id="vacioHist" hidden>No hay registros en el historial.</div>
+  </div>
+</section>
 
 <section id="datos" hidden>
   <div class="grafico"><h3>Importar desde Excel</h3>
@@ -63,8 +93,64 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(780px,94vw);box-shadow
 </section>
 </main>
 
-<dialog id="ficha"><form method="dialog" id="forma"><h2 id="tituloFicha" style="margin:0"></h2><div class="campos" id="campos"></div>
-<div class="acciones"><button type="button" class="sec" id="borrar" style="margin-right:auto">Eliminar</button><button type="button" class="sec" id="cancelar">Cancelar</button><button type="submit">Guardar</button></div></form></dialog>
+<!-- Modal Principal: Crear / Editar Equipo -->
+<dialog id="ficha">
+  <form method="dialog" id="forma">
+    <h2 id="tituloFicha" style="margin:0"></h2>
+    <div class="campos" id="campos"></div>
+    <div class="caja-bodega" id="boxBodega" hidden>
+      <h4>Historial de ingresos a bodega (últimos 2 movimientos)</h4>
+      <ul id="listaBodega"></ul>
+    </div>
+    <div class="acciones">
+      <button type="button" class="sec" id="borrar" style="margin-right:auto">Eliminar</button>
+      <button type="button" class="sec" id="cancelar">Cancelar</button>
+      <button type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modal Estado PENDIENTE -->
+<dialog id="modalPendiente" class="chico">
+  <h3 style="margin:0">Equipo en estado PENDIENTE</h3>
+  <div class="alerta-box" id="textoPendiente"></div>
+  <div class="acciones">
+    <button type="button" id="okPendiente">Entendido</button>
+  </div>
+</dialog>
+
+<!-- Modal Estado DISPONIBLE (Backup y Formateo) -->
+<dialog id="modalDisponible" class="chico">
+  <form id="formDisponible">
+    <h3 style="margin:0">Paso a Bodega (DISPONIBLE)</h3>
+    <p style="color:#616e7c;font-size:13px;margin:8px 0">Se borrarán Sede, Área, Cargo y Cédula, conservando únicamente el nombre del usuario anterior. Registra las fechas del alistamiento:</p>
+    <div class="campos" style="grid-template-columns:1fr">
+      <label>Fecha y hora del Backup *<input type="datetime-local" id="fechaBackup" required></label>
+      <label>Fecha y hora del Formateo *<input type="datetime-local" id="fechaFormateo" required></label>
+    </div>
+    <div class="acciones">
+      <button type="button" class="sec" id="cancelarDisp">Cancelar</button>
+      <button type="submit">Confirmar y pasar a Disponible</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modal Estado GARANTIA / HURTADO / DAÑO INDUCIDO (Asignar Préstamo) -->
+<dialog id="modalPrestamo" class="chico">
+  <form id="formPrestamo">
+    <h3 id="tituloPrestamo" style="margin:0">Asignación de equipo en préstamo</h3>
+    <p id="descPrestamo" style="color:#616e7c;font-size:13px;margin:8px 0"></p>
+    <div class="campos" style="grid-template-columns:1fr">
+      <label>Seleccionar equipo DISPONIBLE en bodega
+        <select id="selEquipoPrestamo"></select>
+      </label>
+    </div>
+    <div class="acciones">
+      <button type="button" class="sec" id="omitirPrestamo">No asignar préstamo</button>
+      <button type="submit" id="btnConfirmarPrestamo">Asignar préstamo</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
 const CAMPOS=[
@@ -87,18 +173,43 @@ const CAMPOS=[
   ["sncargador","Serie Cargador"],
   ["obs","Observaciones"]
 ];
-const ESTADOS={"Activo":["#1e7b34","#dcf5e0"],"En bodega":["#1d4ed8","#dbeafe"],"En reparación":["#93670a","#fef0c7"],"De baja":["#b42318","#fee4e2"]};
+
+const ESTADOS={
+  "INSTALADO":["#1e7b34","#dcf5e0"],
+  "INSTALADO PRESTAMO":["#0284c7","#e0f2fe"],
+  "PENDIENTE":["#d97706","#fef3c7"],
+  "DISPONIBLE":["#1d4ed8","#dbeafe"],
+  "GARANTIA":["#7c3aed","#ede9fe"],
+  "HURTADO":["#991b1b","#fee2e2"],
+  "DAÑO INDUCIDO":["#c2410c","#ffedd5"],
+  "DE BAJA":["#475569","#f1f5f9"]
+};
+
 const TIPOS=["Laptop","Escritorio","Todo en uno (AIO)","Monitor","Impresora / Escáner","Tablet / Celular","Otro"];
 const COLUMNAS=["serial","activo","usuario","cargo","sede","area","tipo","modelo","estado"];
-const CLAVE="inventario-equipos-v1", NOMBRE=Object.fromEntries(CAMPOS), $=i=>document.getElementById(i);
+const CLAVE="inventario-equipos-v2", NOMBRE=Object.fromEntries(CAMPOS), $=i=>document.getElementById(i);
 let db={equipos:[],historial:[],respaldo:null,cambios:false}, filtroEstado=null, orden="serial", asc=true, editando=null, puedeGuardar=true;
+let flujoPendiente=null, seleccionadosHist=new Set();
 
 try{const g=localStorage.getItem(CLAVE);if(g)db=JSON.parse(g)}catch(e){puedeGuardar=false}
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(db));puedeGuardar=true}catch(e){puedeGuardar=false}}
-function cambio(serial,texto){db.historial.unshift({fecha:new Date().toLocaleString("es-CO"),serial,texto});db.historial=db.historial.slice(0,2000);db.cambios=true}
+function genId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+
+function cambio(serial,texto){
+  db.historial.unshift({id:genId(),fecha:new Date().toLocaleString("es-CO"),serial,texto});
+  db.cambios=true;
+}
+
 function el(t,texto,clase){const e=document.createElement(t);if(texto!==undefined)e.textContent=texto;if(clase)e.className=clase;return e}
 const plano=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const hoy=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const ahoraLocal=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+function formatoFechaHora(iso){
+  if(!iso)return "Sin fecha";
+  const [f,h]=iso.split("T");
+  const [a,m,d]=f.split("-");
+  return `${d}/${m}/${a} ${h||""}`.trim();
+}
 
 function filtrados(){
   const q=plano($("buscar").value).split(/\s+/).filter(Boolean);
@@ -108,13 +219,20 @@ function filtrados(){
     &&q.every(p=>CAMPOS.some(([k])=>plano(e[k]).includes(p))))
     .sort((a,b)=>String(a[orden]||"").localeCompare(String(b[orden]||""),"es",{numeric:true})*(asc?1:-1));
 }
+
 function opciones(id,campo,titulo){const s=$(id),v=s.value,vals=[...new Set(db.equipos.map(e=>e[campo]).filter(Boolean))].sort();
   s.replaceChildren(new Option(titulo,""),...vals.map(x=>new Option(x,x)));s.value=vals.includes(v)?v:""}
+
 function pintar(){
   opciones("fSede","sede","Ubicación o Sede: todas");opciones("fArea","area","Area: todas");opciones("fCargo","cargo","Cargo: todos");opciones("fTipo","tipo","Tipo: todos");opciones("fModelo","modelo","Modelo: todos");
   const tarjetas=[["Total","#1f2933",null],...Object.entries(ESTADOS).map(([k,[c]])=>[k,c,k])];
-  $("cards").replaceChildren(...tarjetas.map(([t,c,k])=>{const b=el("button",undefined,"card"+(filtroEstado===k&&k?" activa":""));b.style.setProperty("--c",c);
-    b.append(el("b",db.equipos.filter(e=>!k||e.estado===k).length),t);b.onclick=()=>{filtroEstado=filtroEstado===k?null:k;pintar()};return b}));
+  $("cards").replaceChildren(...tarjetas.map(([t,c,k])=>{
+    const b=el("button",undefined,"card"+(filtroEstado===k&&k?" activa":""));
+    b.style.setProperty("--c",c);
+    b.append(el("b",db.equipos.filter(e=>!k||e.estado===k).length),el("span",t));
+    b.onclick=()=>{filtroEstado=filtroEstado===k?null:k;pintar()};
+    return b;
+  }));
   $("cab").replaceChildren(...COLUMNAS.map(k=>{const th=el("th",NOMBRE[k]+(orden===k?(asc?" ▲":" ▼"):""));th.onclick=()=>{asc=orden===k?!asc:true;orden=k;pintar()};return th}),el("th",""));
   const lista=filtrados();
   $("cuerpo").replaceChildren(...lista.map(e=>{const tr=el("tr");
@@ -131,8 +249,66 @@ function pintar(){
   $("aviso").hidden=puedeGuardar&&!db.cambios;
   $("aviso").textContent=puedeGuardar?"Hay cambios sin respaldar. Descarga el respaldo en \"Importar y respaldo\".":"ATENCIÓN: este navegador no está guardando los datos. Descarga un respaldo antes de cerrar.";
   graficos();
-  $("cuerpoHist").replaceChildren(...db.historial.slice(0,300).map(h=>{const tr=el("tr");tr.append(el("td",h.fecha),el("td",h.serial),el("td",h.texto));return tr}));
+  pintarHistorial();
 }
+
+function pintarHistorial(){
+  const q=plano($("buscarHist").value).split(/\s+/).filter(Boolean);
+  const lista=db.historial.filter(h=>q.every(p=>plano(`${h.fecha} ${h.serial} ${h.texto}`).includes(p)));
+  $("cuerpoHist").replaceChildren(...lista.map(h=>{
+    if(!h.id)h.id=genId();
+    const tr=el("tr");
+    const tdChk=el("td"),chk=el("input");
+    chk.type="checkbox";chk.checked=seleccionadosHist.has(h.id);
+    chk.onchange=()=>{chk.checked?seleccionadosHist.add(h.id):seleccionadosHist.delete(h.id);actualizarBotonesHist(lista)};
+    tdChk.append(chk);
+
+    const tdAcc=el("td"),btnDel=el("button","Eliminar","link-del");
+    btnDel.onclick=()=>{
+      if(!confirm("¿Eliminar este registro del historial?"))return;
+      db.historial=db.historial.filter(x=>x.id!==h.id);
+      seleccionadosHist.delete(h.id);
+      db.cambios=true;guardar();pintarHistorial();
+    };
+    tdAcc.append(btnDel);
+
+    tr.append(tdChk,el("td",h.fecha),el("td",h.serial),el("td",h.texto),tdAcc);
+    return tr;
+  }));
+  $("vacioHist").hidden=lista.length>0;
+  actualizarBotonesHist(lista);
+}
+
+function actualizarBotonesHist(listaVisible){
+  const n=seleccionadosHist.size;
+  $("borrarSelHist").disabled=n===0;
+  $("borrarSelHist").textContent=`Eliminar seleccionados (${n})`;
+  $("selTodoHist").checked=listaVisible.length>0&&listaVisible.every(h=>seleccionadosHist.has(h.id));
+}
+
+$("selTodoHist").onchange=ev=>{
+  const q=plano($("buscarHist").value).split(/\s+/).filter(Boolean);
+  const lista=db.historial.filter(h=>q.every(p=>plano(`${h.fecha} ${h.serial} ${h.texto}`).includes(p)));
+  if(ev.target.checked)lista.forEach(h=>seleccionadosHist.add(h.id));
+  else lista.forEach(h=>seleccionadosHist.delete(h.id));
+  pintarHistorial();
+};
+
+$("borrarSelHist").onclick=()=>{
+  if(!seleccionadosHist.size)return;
+  if(!confirm(`¿Eliminar los ${seleccionadosHist.size} registros seleccionados del historial?`))return;
+  db.historial=db.historial.filter(h=>!seleccionadosHist.has(h.id));
+  seleccionadosHist.clear();
+  db.cambios=true;guardar();pintarHistorial();
+};
+
+$("vaciarHist").onclick=()=>{
+  if(!db.historial.length)return alert("El historial ya está vacío.");
+  if(prompt("Esto borrará TODO el historial de cambios. Escribe BORRAR para confirmar.")==="BORRAR"){
+    db.historial=[];seleccionadosHist.clear();db.cambios=true;guardar();pintarHistorial();
+  }
+};
+
 function graficos(){
   const g=[
     ["Por estado",e=>e.estado],
@@ -153,29 +329,187 @@ function graficos(){
 }
 
 function abrir(e){
-  editando=e||null;$("tituloFicha").textContent=e?"Detalle / Editar equipo":"Agregar equipo";$("borrar").hidden=!e;
+  editando=e||null;
+  $("tituloFicha").textContent=e?"Detalle / Editar equipo":"Agregar equipo";
+  $("borrar").hidden=!e;
   $("campos").replaceChildren(...CAMPOS.map(([k,n])=>{const l=el("label",n+(k==="serial"?" *":""));let i;
     if(k==="estado"){i=el("select");i.append(...Object.keys(ESTADOS).map(x=>new Option(x,x)))}
     else if(k==="tipo"){i=el("select");i.append(...TIPOS.map(x=>new Option(x,x)))}
     else if(k==="obs"){i=el("textarea");i.rows=3;l.className="ancho"}
     else{i=el("input");if(k==="ram"||k==="disco"){i.type="number";i.min=0;i.step="any"}}
     i.name=k;i.required=k==="serial";
-    const def=k==="estado"?"Activo":k==="tipo"?"Laptop":"";
+    const def=k==="estado"?"INSTALADO":k==="tipo"?"Laptop":"";
     i.value=e?(e[k]||def):def;
     l.append(i);return l}));
+
+  if(e && Array.isArray(e.bodegaHist) && e.bodegaHist.length){
+    $("boxBodega").hidden=false;
+    $("listaBodega").replaceChildren(...e.bodegaHist.slice(0,2).map(txt=>el("li",txt)));
+  }else{
+    $("boxBodega").hidden=true;
+  }
   $("ficha").showModal();
 }
+
+function registrarDiferencias(anterior,nuevo){
+  const cambios=[];
+  CAMPOS.forEach(([k,etiqueta])=>{
+    const vAnt=(anterior[k]||"").trim();
+    const vNue=(nuevo[k]||"").trim();
+    if(vAnt!==vNue){
+      cambios.push(`Equipo antes tenía ${etiqueta} "${vAnt||"Vacío"}" y se actualizó a "${vNue||"Vacío"}"`);
+    }
+  });
+  return cambios;
+}
+
+function aplicarGuardadoFinal(n,datosPrevios){
+  if(editando){
+    if(Array.isArray(editando.bodegaHist))n.bodegaHist=[...editando.bodegaHist];
+    const diffs=registrarDiferencias(datosPrevios,n);
+    Object.assign(editando,n);
+    if(diffs.length)cambio(n.serial,diffs.join(" | "));
+  }else{
+    db.equipos.push(n);
+    cambio(n.serial,`Equipo agregado con estado "${n.estado}"`+(n.usuario?` asignado a "${n.usuario}"`:""));
+  }
+  guardar();
+  $("ficha").close();
+  pintar();
+}
+
 $("forma").onsubmit=ev=>{
-  ev.preventDefault();const f=new FormData($("forma")),n=Object.fromEntries(CAMPOS.map(([k])=>[k,String(f.get(k)||"").trim()]));
+  ev.preventDefault();
+  const f=new FormData($("forma")),n=Object.fromEntries(CAMPOS.map(([k])=>[k,String(f.get(k)||"").trim()]));
   if(!n.serial)return alert("La Serie es obligatoria.");
   if(db.equipos.some(x=>x!==editando&&plano(x.serial)===plano(n.serial)))return alert("Ya existe un equipo con esa Serie.");
-  if(editando){const d=CAMPOS.filter(([k])=>(editando[k]||"")!==n[k]).map(([k,t])=>`${t}: "${editando[k]||""}" → "${n[k]}"`);
-    if(d.length){Object.assign(editando,n);cambio(n.serial,d.join("; "))}}
-  else{db.equipos.push(n);cambio(n.serial,"Equipo agregado")}
-  guardar();$("ficha").close();pintar();
+
+  const datosPrevios=editando?{...editando}:{};
+  const cambioDeEstado=!editando || datosPrevios.estado!==n.estado;
+
+  // 1. Estado DISPONIBLE: solicita fechas de backup/formateo, limpia sede/area/cargo/cedula y deja solo usuario anterior
+  if(n.estado==="DISPONIBLE" && cambioDeEstado){
+    flujoPendiente={n,datosPrevios};
+    $("fechaBackup").value=ahoraLocal();
+    $("fechaFormateo").value=ahoraLocal();
+    $("modalDisponible").showModal();
+    return;
+  }
+
+  // 2. Estado PENDIENTE: conserva datos y alerta alistamiento
+  if(n.estado==="PENDIENTE" && cambioDeEstado){
+    const area=n.area||datosPrevios.area||"Sin área";
+    const sede=n.sede||datosPrevios.sede||"Sin sede";
+    const usr=n.usuario||datosPrevios.usuario||"Sin usuario";
+    aplicarGuardadoFinal(n,datosPrevios);
+    $("textoPendiente").textContent=`Realizar el proceso para que el equipo quede disponible para la reasignación. El equipo pertenecía al área ${area}, sede ${sede} y lo tenía ${usr}.`;
+    $("modalPendiente").showModal();
+    return;
+  }
+
+  // 3. Estados GARANTIA, HURTADO o DAÑO INDUCIDO: mantiene usuario/área y ofrece préstamo
+  if(["GARANTIA","HURTADO","DAÑO INDUCIDO"].includes(n.estado) && cambioDeEstado){
+    aplicarGuardadoFinal(n,datosPrevios);
+    const disponibles=db.equipos.filter(eq=>eq.estado==="DISPONIBLE" && eq.serial!==n.serial);
+    $("tituloPrestamo").textContent=`Equipo marcado como ${n.estado}`;
+    $("descPrestamo").textContent=`El equipo ${n.serial} permanece cargado a ${n.usuario||"Sin usuario"} (${n.area||"Sin área"}). ¿Deseas asignarle un equipo disponible en calidad de INSTALADO PRESTAMO?`;
+    const sel=$("selEquipoPrestamo");
+    if(disponibles.length){
+      sel.replaceChildren(...disponibles.map(d=>new Option(`${d.serial} — ${d.modelo||"Sin modelo"} (Activo: ${d.activo||"N/A"})`,d.serial)));
+      $("btnConfirmarPrestamo").disabled=false;
+    }else{
+      sel.replaceChildren(new Option("No hay equipos en estado DISPONIBLE actualmente",""));
+      $("btnConfirmarPrestamo").disabled=true;
+    }
+    flujoPendiente={equipoAfectado:editando||db.equipos.find(x=>x.serial===n.serial),motivo:n.estado};
+    $("modalPrestamo").showModal();
+    return;
+  }
+
+  // 4. Edición o creación directa (INSTALADO, INSTALADO PRESTAMO, DE BAJA, etc.)
+  aplicarGuardadoFinal(n,datosPrevios);
 };
-$("borrar").onclick=()=>{if(!confirm("¿Eliminar este equipo? Si solo salió de servicio, es mejor marcarlo \"De baja\"."))return;
-  db.equipos=db.equipos.filter(x=>x!==editando);cambio(editando.serial,"Equipo eliminado");guardar();$("ficha").close();pintar()};
+
+// Confirmación Modal PENDIENTE
+$("okPendiente").onclick=()=>$("modalPendiente").close();
+
+// Confirmación Modal DISPONIBLE
+$("cancelarDisp").onclick=()=>{flujoPendiente=null;$("modalDisponible").close()};
+$("formDisponible").onsubmit=ev=>{
+  ev.preventDefault();
+  if(!flujoPendiente)return;
+  const {n,datosPrevios}=flujoPendiente;
+  const fBackup=formatoFechaHora($("fechaBackup").value);
+  const fFormateo=formatoFechaHora($("fechaFormateo").value);
+
+  const areaAnt=n.area||datosPrevios.area||"Sin área";
+  const sedeAnt=n.sede||datosPrevios.sede||"Sin sede";
+  const usrAnt=n.usuario||datosPrevios.usuario||"Sin usuario";
+
+  // Borrar Sede, Área, Cargo y Cédula; dejar únicamente el nombre del usuario anterior
+  n.sede="";
+  n.area="";
+  n.cargo="";
+  n.cedula="";
+  n.usuario=usrAnt==="Sin usuario"?"":usrAnt;
+
+  const registroBodega=`Equipo pertenecía al área ${areaAnt} de la sede ${sedeAnt} del usuario ${usrAnt} y se realizó backup en la fecha ${fBackup} y formateo en la fecha ${fFormateo}.`;
+  const prevHist=(editando&&Array.isArray(editando.bodegaHist))?editando.bodegaHist:[];
+  n.bodegaHist=[registroBodega,...prevHist].slice(0,2);
+
+  if(editando){
+    const diffs=registrarDiferencias(datosPrevios,n);
+    Object.assign(editando,n);
+    cambio(n.serial,`${registroBodega}${diffs.length?" | "+diffs.join(" | "):""}`);
+  }else{
+    db.equipos.push(n);
+    cambio(n.serial,registroBodega);
+  }
+
+  flujoPendiente=null;
+  $("modalDisponible").close();
+  $("ficha").close();
+  guardar();
+  pintar();
+};
+
+// Confirmación Modal PRÉSTAMO
+$("omitirPrestamo").onclick=()=>{flujoPendiente=null;$("modalPrestamo").close()};
+$("formPrestamo").onsubmit=ev=>{
+  ev.preventDefault();
+  if(!flujoPendiente)return;
+  const seriePrestamo=$("selEquipoPrestamo").value;
+  if(!seriePrestamo){$("modalPrestamo").close();return}
+
+  const eqPrestamo=db.equipos.find(x=>x.serial===seriePrestamo);
+  const {equipoAfectado,motivo}=flujoPendiente;
+  if(eqPrestamo && equipoAfectado){
+    const antPrestamo={...eqPrestamo};
+    eqPrestamo.sede=equipoAfectado.sede||"";
+    eqPrestamo.area=equipoAfectado.area||"";
+    eqPrestamo.cargo=equipoAfectado.cargo||"";
+    eqPrestamo.cedula=equipoAfectado.cedula||"";
+    eqPrestamo.usuario=equipoAfectado.usuario||"";
+    eqPrestamo.estado="INSTALADO PRESTAMO";
+    const notaP=`Préstamo asignado por ${motivo} del equipo serie ${equipoAfectado.serial}`;
+    eqPrestamo.obs=eqPrestamo.obs?`${eqPrestamo.obs} | ${notaP}`:notaP;
+
+    const notaA=`Se asignó en préstamo el equipo serie ${eqPrestamo.serial}`;
+    equipoAfectado.obs=equipoAfectado.obs?`${equipoAfectado.obs} | ${notaA}`:notaA;
+
+    const diffsP=registrarDiferencias(antPrestamo,eqPrestamo);
+    cambio(eqPrestamo.serial,`Asignado como INSTALADO PRESTAMO a ${eqPrestamo.usuario||"usuario"} por ${motivo} del equipo ${equipoAfectado.serial} | ${diffsP.join(" | ")}`);
+    cambio(equipoAfectado.serial,notaA);
+  }
+
+  flujoPendiente=null;
+  $("modalPrestamo").close();
+  guardar();
+  pintar();
+};
+
+$("borrar").onclick=()=>{if(!confirm("¿Eliminar este equipo? Si salió de servicio, es mejor marcarlo \"DE BAJA\"."))return;
+  db.equipos=db.equipos.filter(x=>x!==editando);cambio(editando.serial,"Equipo eliminado del inventario");guardar();$("ficha").close();pintar()};
 $("cancelar").onclick=()=>$("ficha").close();$("nuevo").onclick=()=>abrir();
 
 // ---------- Exportar ----------
@@ -188,7 +522,7 @@ $("csv").onclick=()=>bajar(`inventario_${hoy()}.csv`,aCsv(matriz(filtrados())),"
 $("html").onclick=()=>{const m=matriz(filtrados());
   bajar(`inventario_${hoy()}.html`,`<!doctype html><meta charset="utf-8"><title>Inventario ${hoy()}</title><style>body{font-family:Segoe UI,sans-serif;color:#1f2933}h1{background:#1f2933;color:#fff;padding:16px;font-size:20px}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #cbd2d9;padding:6px 10px;text-align:left}th{background:#f3f4f6}</style><h1>Inventario de equipos - ${hoy()}</h1><p>${m.length-1} equipos</p><table>${m.map((f,i)=>"<tr>"+f.map(v=>i?`<td>${esc(v)}</td>`:`<th>${esc(v)}</th>`).join("")+"</tr>").join("")}</table>`,"text/html")};
 
-// Excel .xlsx sin librerias: XML dentro de un ZIP sin compresion
+// Excel .xlsx sin librerias
 const TABLA=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
 function crc32(b){let c=0xffffffff;for(const x of b)c=TABLA[(c^x)&255]^(c>>>8);return (c^0xffffffff)>>>0}
 function zip(archivos){const partes=[],central=[];let pos=0;const enc=new TextEncoder();
@@ -221,22 +555,40 @@ function leerCsv(t){t=t.replace(/^\uFEFF/,"");const p=t.split(/\r?\n/)[0],sep=["
     else if(x==="\n"){f.push(c);filas.push(f);f=[];c=""}else if(x!=="\r")c+=x}
   if(c!==""||f.length){f.push(c);filas.push(f)}
   return filas.filter(r=>r.some(v=>v.trim()))}
+
 function importar(texto){
-  const [cab,...filas]=leerCsv(texto);if(!cab)return alert("El archivo está vacío.");
-  const claves=cab.map(h=>(CAMPOS.find(([k,n])=>plano(h)===plano(n)||plano(h)===k)||[])[0]);
-  if(!claves.includes("serial"))return alert("Falta la columna \"Serie\". Usa la plantilla.");
+  const lineas=leerCsv(texto);
+  const idxCab=lineas.findIndex(r=>r.some(h=>["serie","serial"].includes(plano(h))));
+  if(idxCab===-1)return alert("Falta la columna \"Serie\". Usa la plantilla.");
+  const cab=lineas[idxCab],filas=lineas.slice(idxCab+1);
+  const claves=cab.map(h=>{
+    const p=plano(h);
+    if(p==="serial")return "serial";
+    return (CAMPOS.find(([k,n])=>p===plano(n)||p===k)||[])[0];
+  });
   let nuevos=0,act=0,sin=0,raros=0;const copia=db.equipos.map(e=>({...e})),indice=new Map(copia.map(e=>[plano(e.serial),e])),tocados=[];
   for(const r of filas){const d={};
     claves.forEach((k,i)=>{let v=(r[i]||"").trim().replace(/^'(?=[=+\-@])/,"");if(!k||!v)return;
-      if(k==="estado"){v=Object.keys(ESTADOS).find(x=>plano(x)===plano(v));if(!v){raros++;return}}
-      if(k==="tipo"){v=TIPOS.find(x=>plano(x)===plano(v));if(!v){raros++;return}}
+      if(k==="estado"){
+        const pe=plano(v);
+        if(pe==="activo")v="INSTALADO";
+        else if(pe==="en bodega")v="DISPONIBLE";
+        else if(pe==="en reparacion")v="GARANTIA";
+        else v=Object.keys(ESTADOS).find(x=>plano(x)===pe);
+        if(!v){raros++;return}
+      }
+      if(k==="tipo"){v=TIPOS.find(x=>plano(x)===plano(v))||v}
       d[k]=v});
     if(!d.serial){sin++;continue}
     const e=indice.get(plano(d.serial));
-    if(e){delete d.serial;if(Object.keys(d).some(k=>(e[k]||"")!==d[k])){Object.assign(e,d);act++;tocados.push([e.serial,"Actualizado por importación"])}}
-    else{const n={estado:"Activo",tipo:"Laptop",...d};copia.push(n);indice.set(plano(n.serial),n);nuevos++;tocados.push([n.serial,"Agregado por importación"])}}
+    if(e){
+      delete d.serial;
+      const diffs=registrarDiferencias(e,{...e,...d});
+      if(diffs.length){Object.assign(e,d);act++;tocados.push([e.serial,`Actualizado por importación: ${diffs.join(" | ")}`])}
+    }
+    else{const n={estado:"INSTALADO",tipo:"Laptop",...d};copia.push(n);indice.set(plano(n.serial),n);nuevos++;tocados.push([n.serial,`Agregado por importación (${n.estado})`])}}
   const sinCol=cab.filter((h,i)=>!claves[i]);
-  if(!confirm(`Equipos nuevos: ${nuevos}\nActualizados: ${act}\nFilas sin serie (omitidas): ${sin}\nEstados o tipos no reconocidos (omitidos): ${raros}\nColumnas ignoradas: ${sinCol.join(", ")||"ninguna"}\n\n¿Aplicar?`))return;
+  if(!confirm(`Equipos nuevos: ${nuevos}\nActualizados: ${act}\nFilas sin serie (omitidas): ${sin}\nEstados no reconocidos (omitidos): ${raros}\nColumnas ignoradas: ${sinCol.join(", ")||"ninguna"}\n\n¿Aplicar?`))return;
   db.equipos=copia;tocados.forEach(([s,t])=>cambio(s,t));guardar();pintar();
 }
 const leer=async f=>{const b=await f.arrayBuffer();try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch(e){return new TextDecoder("windows-1252").decode(b)}};
@@ -253,21 +605,29 @@ $("archivoJson").onchange=async ev=>{const f=ev.target.files[0];ev.target.value=
     if(confirm(`Se reemplazarán los ${db.equipos.length} equipos actuales por los ${n.equipos.length} del respaldo. ¿Continuar?`)){db=n;guardar();pintar()}}
   catch(e){alert("Ese archivo no es un respaldo válido.")}};
 $("ejemplo").onclick=()=>{if(db.equipos.length)return alert("Solo se pueden cargar datos de ejemplo con el inventario vacío.");
-  const s=["Bogotá Principal","Medellín","Barranquilla"],a=["Operaciones","TI","Financiera","Logística"],ca=["Analista","Coordinador","Auxiliar","Supervisor"],mo=["ThinkBook 14 G8 IAL","HP ProBook 440 G10","Dell OptiPlex 7010"];
-  for(let i=1;i<=24;i++)db.equipos.push({
-    sede:s[i%3],area:a[i%4],cargo:ca[i%4],cedula:"102030"+String(100+i),
-    estado:i%11===0?"De baja":i%7===0?"En reparación":i%5===0?"En bodega":"Activo",
-    usuario:"Usuario Ejemplo "+i,tipo:i%3===2?"Escritorio":"Laptop",modelo:mo[i%3],producto:"P/N-21KG00"+i,
-    serial:"5CD2026"+String(i).padStart(3,"0"),activo:"COL-"+String(4500+i),
-    mac:`00:1B:44:11:3A:${String(10+i).padStart(2,"0")}`,
-    ram:i%3?"16":"8",disco:"512",so:"Windows 11 Pro",
-    productocargador:i%3===2?"":"ADLX65YDC3A",sncargador:i%3===2?"":"8SSA10R"+String(900+i),demo:true
-  });
+  const s=["BOGOTÁ","MEDELLÍN","BARRANQUILLA"],a=["MANTENIMIENTO","OPERACIONES FLOTA PROPIA","TALENTO HUMANO","FINANZAS Y CONTRALORIA"],ca=["DIRECTOR","COORDINADOR","ANALISTA","AUXILIAR"],mo=["Equipo ThinkPad X13 Gen 5","HP ProBook 440 G10","Dell OptiPlex 7010"];
+  const estList=["INSTALADO","INSTALADO","INSTALADO","DISPONIBLE","PENDIENTE","GARANTIA","INSTALADO PRESTAMO","DE BAJA"];
+  for(let i=1;i<=16;i++){
+    const est=estList[i%estList.length];
+    const esDisp=est==="DISPONIBLE";
+    db.equipos.push({
+      sede:esDisp?"":s[i%3],area:esDisp?"":a[i%4],cargo:esDisp?"":ca[i%4],cedula:esDisp?"":"102030"+String(100+i),
+      estado:est,
+      usuario:"USUARIO EJEMPLO "+i,tipo:i%3===2?"Escritorio":"Laptop",modelo:mo[i%3],producto:"21LV000KLM",
+      serial:"SGM0S3C"+String(i).padStart(2,"0"),activo:String(5930+i),
+      mac:`C4EFBB3AA6${String(10+i).padStart(2,"0")}`,
+      ram:i%3?"16":"8",disco:"512",so:"Windows 11 Pro",
+      productocargador:i%3===2?"":"5A10W86255",sncargador:i%3===2?"":"8SSA10R16922"+i,
+      bodegaHist:esDisp?[`Equipo pertenecía al área ${a[i%4]} de la sede ${s[i%3]} del usuario USUARIO EJEMPLO ${i} y se realizó backup en la fecha 01/12/2026 09:30 y formateo en la fecha 01/12/2026 11:15.`]:[],
+      demo:true
+    });
+  }
   guardar();pintar();ver("inventario")};
-$("vaciar").onclick=()=>{if(prompt("Esto borra todo el inventario de este navegador. Escribe BORRAR para confirmar.")==="BORRAR"){db={equipos:[],historial:[],respaldo:null,cambios:false};filtroEstado=null;guardar();pintar()}};
+$("vaciar").onclick=()=>{if(prompt("Esto borra todo el inventario de este navegador. Escribe BORRAR para confirmar.")==="BORRAR"){db={equipos:[],historial:[],respaldo:null,cambios:false};filtroEstado=null;seleccionadosHist.clear();guardar();pintar()}};
 
 function ver(v){document.querySelectorAll("section").forEach(s=>s.hidden=s.id!==v);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("activa",b.dataset.vista===v))}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ver(b.dataset.vista));
 ["buscar","fSede","fArea","fCargo","fTipo","fModelo"].forEach(i=>$(i).addEventListener("input",pintar));
+$("buscarHist").addEventListener("input",pintarHistorial);
 pintar();
 </script></body></html>
