@@ -27,7 +27,9 @@ th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #e4e7eb}th{font-
 .btn-mini{background:#f1f5f9;color:#1f2933;border:1px solid #cbd2d9;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600;white-space:nowrap}
 .btn-mini:hover{background:#e2e8f0}
 .btn-mini.ok{background:#dcf5e0;color:#1e7b34;border-color:#86efac}
-.acciones-fila{display:flex;gap:10px;align-items:center;white-space:nowrap}
+.btn-mini.ver-ico{color:#1d4ed8;border-color:#bfdbfe;background:#eff6ff}
+.btn-mini.ver-ico:hover{background:#dbeafe}
+.acciones-fila{display:flex;gap:8px;align-items:center;white-space:nowrap}
 .vacio{padding:34px;text-align:center;color:#616e7c}
 .graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
 .grafico{background:#fff;border-radius:12px;padding:16px 18px}.grafico h3{margin:0 0 12px;font-size:15px}
@@ -61,10 +63,9 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 .lista-filtros label{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13px;color:#1f2933;font-weight:500;cursor:pointer}
 .lista-filtros input{width:auto;margin:0}
 .tabla-modal{max-height:62vh;overflow:auto;border:1px solid #e4e7eb;border-radius:8px;margin-top:12px}
-.tabla-modal td .link{white-space:nowrap}
 .tabla-modal th{cursor:default;background:#f8fafc;position:sticky;top:0}
-.btn-ico{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0}
-.btn-ico svg{width:14px;height:14px}
+.btn-ico{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0}
+.btn-ico svg{width:15px;height:15px}
 .btn-ico-lg{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0}
 .btn-ico-lg svg{width:17px;height:17px}
 .btn-liberar{background:#1e7b34;color:#fff;border:0;border-radius:6px;padding:5px 10px;font-size:12px}
@@ -448,7 +449,6 @@ const ESTADOS_NOVEDAD={
 
 const ESTADOS_PENDIENTE_NOV=["PENDIENTE USUARIO","PENDIENTE COLTANQUES"];
 const ESTADOS_TODOS_CAMPOS_NOV=["EN GARANTIA LENOVO","ESCALADO ORBE"];
-// Campos que NUNCA deben ser obligatorios en estados diferentes a SOLUCIONADO
 const CAMPOS_NO_OBLIGATORIOS_NOV=new Set(["solucion","nombreParte","numeroParte","ticketColtanques"]);
 
 const TIPOS_NOVEDAD=["Garantía de fábrica","Daño inducido","Falla de hardware","Falla de software","Hurto","Mantenimiento preventivo / correctivo","Otro"];
@@ -552,6 +552,13 @@ async function copiarHtmlYTexto(html,textoPlano,btn){
   setTimeout(()=>{btn.innerHTML=orig;btn.classList.remove("ok")},1400);
 }
 
+function copiarFilaHorizontal(valores,btn){
+  const celdasHtml=valores.map(val=>`<td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(val)}</td>`).join("");
+  const html=`<table style="border-collapse:collapse"><tr>${celdasHtml}</tr></table>`;
+  const textoPlano=valores.join("\t");
+  copiarHtmlYTexto(html,textoPlano,btn);
+}
+
 function copiarEquipoTabla(e,btn){
   const filas=[
     ...CAMPOS.filter(c=>c[0]!=="acta").map(([k,titulo])=>{
@@ -567,10 +574,7 @@ function copiarEquipoTabla(e,btn){
     const permitidos=[...CAMPOS_BACKUP.map(k=>NOMBRE[k]),"Accesorios","Actualización de hardware"];
     filas.splice(0,filas.length,...filas.filter(f=>permitidos.includes(f[0])).sort((a,b)=>permitidos.indexOf(a[0])-permitidos.indexOf(b[0])));
   }
-  const filasHtml=filas.map(([titulo,val])=>`<tr><th style="border:1px solid #cbd2d9;padding:6px 10px;background:#f3f4f6;text-align:left;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(titulo)}</th><td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(val)}</td></tr>`).join("");
-  const html=`<table style="border-collapse:collapse">${filasHtml}</table>`;
-  const textoPlano=filas.map(([titulo,val])=>`${titulo}\t${val}`).join("\n");
-  copiarHtmlYTexto(html,textoPlano,btn);
+  copiarFilaHorizontal(filas.map(([,val])=>val),btn);
 }
 
 function filtrados(){
@@ -612,6 +616,8 @@ function pintar(){
 }
 
 const ICONO_COPIAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+const ICONO_OJO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+
 function filaEquipo(e,columnas){
   const tr=el("tr");
   columnas.forEach(k=>{const td=el("td");
@@ -620,11 +626,13 @@ function filaEquipo(e,columnas){
     else td.textContent=k==="ram"?textoRamCompleto(e):k==="disco"?textoDiscoCompleto(e):e[k]||"-";
     tr.append(td)});
   const td=el("td"),wrap=el("div",undefined,"acciones-fila");
+  const ver=el("button",undefined,"btn-mini btn-ico ver-ico");
+  ver.type="button";ver.innerHTML=ICONO_OJO;ver.title="Ver / Editar equipo";ver.setAttribute("aria-label","Ver / Editar equipo");
+  ver.onclick=()=>abrir(e);
   const copiar=el("button",undefined,"btn-mini btn-ico");
-  copiar.type="button";copiar.innerHTML=ICONO_COPIAR;copiar.title="Copiar datos del equipo";copiar.setAttribute("aria-label","Copiar datos del equipo");
+  copiar.type="button";copiar.innerHTML=ICONO_COPIAR;copiar.title="Copiar datos del equipo (horizontal)";copiar.setAttribute("aria-label","Copiar datos del equipo");
   copiar.onclick=()=>copiarEquipoTabla(e,copiar);
-  const ver=el("button","Ver / Editar","link");ver.onclick=()=>abrir(e);
-  wrap.append(copiar,ver);
+  wrap.append(ver,copiar);
   if(grupoDe(e)!=="INVENTARIO"){const lib=el("button","Liberar","btn-liberar");lib.onclick=()=>liberar(e);wrap.append(lib)}
   td.append(wrap);tr.append(td);
   return tr;
@@ -677,13 +685,26 @@ function pintarNovedades(){
     return b;
   }));
 
-  $("cabNov").replaceChildren(...CAMPOS_NOVEDAD.map(([,t])=>el("th",t)),el("th","Acciones"));
+  // Primera columna con el icono del ojo (y copiar), seguida de los campos
+  $("cabNov").replaceChildren(el("th",""),...CAMPOS_NOVEDAD.map(([,t])=>el("th",t)));
   const lista=novedadesFiltradas();
   $("cuerpoNov").replaceChildren(...lista.map(n=>{
     const tr=el("tr");
     const notaHover=(n.notaPendiente||n.observacion||"").trim();
     const esPendiente=ESTADOS_PENDIENTE_NOV.includes(n.estado);
     if(esPendiente && notaHover)tr.title=`Nota (${n.estado}): ${notaHover}`;
+
+    // Primera columna: ojo y copiar
+    const tdAcc=el("td"),wrap=el("div",undefined,"acciones-fila");
+    const btnEdit=el("button",undefined,"btn-mini btn-ico ver-ico");
+    btnEdit.type="button";btnEdit.innerHTML=ICONO_OJO;btnEdit.title="Ver / Gestionar novedad";btnEdit.setAttribute("aria-label","Ver / Gestionar novedad");
+    btnEdit.onclick=()=>abrirModalNovedad(n);
+    const btnCopiar=el("button",undefined,"btn-mini btn-ico");
+    btnCopiar.type="button";btnCopiar.innerHTML=ICONO_COPIAR;btnCopiar.title="Copiar novedad (horizontal)";btnCopiar.setAttribute("aria-label","Copiar novedad");
+    btnCopiar.onclick=()=>copiarFilaHorizontal(CAMPOS_NOVEDAD.map(([k])=>n[k]||"-"),btnCopiar);
+    wrap.append(btnEdit,btnCopiar);
+    tdAcc.append(wrap);
+    tr.append(tdAcc);
 
     CAMPOS_NOVEDAD.forEach(([k])=>{
       const td=el("td");
@@ -721,19 +742,6 @@ function pintarNovedades(){
       }
       tr.append(td);
     });
-    const tdAcc=el("td"),wrap=el("div",undefined,"acciones-fila");
-    const btnCopiar=el("button",undefined,"btn-mini btn-ico");
-    btnCopiar.type="button";btnCopiar.innerHTML=ICONO_COPIAR;btnCopiar.title="Copiar novedad";
-    btnCopiar.onclick=()=>{
-      const filasHtml=CAMPOS_NOVEDAD.map(([k,t])=>`<tr><th style="border:1px solid #cbd2d9;padding:6px 10px;background:#f3f4f6;text-align:left;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(t)}</th><td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(n[k]||"-")}</td></tr>`).join("");
-      const textoPlano=CAMPOS_NOVEDAD.map(([k,t])=>`${t}\t${n[k]||"-"}`).join("\n");
-      copiarHtmlYTexto(`<table style="border-collapse:collapse">${filasHtml}</table>`,textoPlano,btnCopiar);
-    };
-    const btnEdit=el("button","Ver / Editar","link");
-    btnEdit.onclick=()=>abrirModalNovedad(n);
-    wrap.append(btnCopiar,btnEdit);
-    tdAcc.append(wrap);
-    tr.append(tdAcc);
     return tr;
   }));
 
@@ -801,7 +809,6 @@ function actualizarReglasCamposNovedad(){
   const esPend=ESTADOS_PENDIENTE_NOV.includes(est);
   const esSol=est==="SOLUCIONADO";
 
-  // Mostrar/ocultar campo específico de nota de pendiente
   const lblNotaPend=f.querySelector('[data-campo="notaPendiente"]');
   const inpNotaPend=f.querySelector('[name="notaPendiente"]');
   if(lblNotaPend && inpNotaPend){
@@ -813,7 +820,6 @@ function actualizarReglasCamposNovedad(){
       :"Nota: ¿Por qué está pendiente de Coltanques? *";
   }
 
-  // Configurar visibilidad y obligatoriedad de los demás campos según estado
   CAMPOS_NOVEDAD.forEach(([k,titulo])=>{
     if(k==="estado")return;
     const lbl=f.querySelector(`[data-campo="${k}"]`);
@@ -849,7 +855,6 @@ function abrirModalNovedad(n){
   equipoEncontradoCrearNov=null;
 
   if(!n){
-    // Modo Creación: solo Placa y estado fijo ABIERTO
     $("tituloModalNov").textContent="Registrar nueva novedad (Estado: ABIERTO)";
     $("bloqueCreacionNov").hidden=false;
     $("camposNovedad").hidden=true;
@@ -866,7 +871,6 @@ function abrirModalNovedad(n){
     return;
   }
 
-  // Modo Edición: permite cambiar estado y solicita campos según el estado elegido
   $("tituloModalNov").textContent=`Gestionar novedad — Placa ${n.placa||"N/A"} (${n.serial})`;
   $("bloqueCreacionNov").hidden=true;
   $("camposNovedad").hidden=false;
@@ -875,7 +879,6 @@ function abrirModalNovedad(n){
 
   const nodos=[];
 
-  // Selector de Estado primero para controlar dinámicamente el resto del formulario
   const lEst=el("label","Estado del caso *");
   lEst.dataset.campo="estado";
   const sEst=el("select");
@@ -886,7 +889,6 @@ function abrirModalNovedad(n){
   lEst.append(sEst);
   nodos.push(lEst);
 
-  // Campo dedicado de Nota de Pendiente (visible en PENDIENTE USUARIO / PENDIENTE COLTANQUES)
   const lNota=el("label","Nota: ¿Por qué está pendiente? *");
   lNota.dataset.campo="notaPendiente";
   lNota.className="ancho";
@@ -898,7 +900,6 @@ function abrirModalNovedad(n){
   lNota.append(tNota);
   nodos.push(lNota);
 
-  // Resto de campos definidos
   CAMPOS_NOVEDAD.forEach(([k,titulo])=>{
     if(k==="estado")return;
     const l=el("label",titulo);
@@ -948,7 +949,6 @@ $("inpPlacaCrearNov").onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();bu
 $("formaNovedad").onsubmit=ev=>{
   ev.preventDefault();
 
-  // Guardado en modo Creación (Estado inicial obligatorio: ABIERTO)
   if(!editandoNov){
     if(!equipoEncontradoCrearNov){
       buscarPorPlacaParaCrear();
@@ -984,7 +984,6 @@ $("formaNovedad").onsubmit=ev=>{
     return;
   }
 
-  // Guardado en modo Edición (según estado seleccionado; no modifica db.equipos)
   const f=new FormData($("formaNovedad"));
   const est=String(f.get("estado")||"ABIERTO").trim();
   const notaPend=String(f.get("notaPendiente")||"").trim();
@@ -1136,11 +1135,10 @@ function columnasVisibles(){
   return v.visibles.map(k=>COLS_DETALLE.find(c=>c.key===k)).filter(Boolean);
 }
 
+// En Gráficos nunca se muestra la columna Acción (solo se ve en Inventario)
 function pintarTablaDetalle(){
   const v=vistaGraficoActual,cols=columnasVisibles();
-  const headers=cols.map(c=>el("th",c.label));
-  if(!v.soloLectura)headers.push(el("th","Acción"));
-  $("cabDetalleGraf").replaceChildren(...headers);
+  $("cabDetalleGraf").replaceChildren(...cols.map(c=>el("th",c.label)));
 
   $("cuerpoDetalleGraf").replaceChildren(...v.equipos.map(eq=>{
     const tr=el("tr");
@@ -1161,12 +1159,6 @@ function pintarTablaDetalle(){
       }
       tr.append(td);
     });
-    if(!v.soloLectura){
-      const tdAcc=el("td"),btnEdit=el("button","Ver / Editar","link");
-      btnEdit.onclick=()=>abrir(eq);
-      tdAcc.append(btnEdit);
-      tr.append(tdAcc);
-    }
     return tr;
   }));
 }
@@ -1196,11 +1188,11 @@ function restablecerDetalle(){
   pintarFiltrosDetalle();pintarTablaDetalle();
 }
 
-function abrirDetalleGrafico(tipoGrafico,etiquetaGrupo,equiposGrupo,soloLectura=false){
+function abrirDetalleGrafico(tipoGrafico,etiquetaGrupo,equiposGrupo){
   $("tituloDetalleGraf").textContent=`${tipoGrafico}: ${etiquetaGrupo}`;
   $("subDetalleGraf").textContent=`${equiposGrupo.length} ${equiposGrupo.length===1?"equipo encontrado":"equipos encontrados"}`;
   const porDefecto=COLS_GRAFICO[tipoGrafico]||COLS_POR_DEFECTO;
-  vistaGraficoActual={equipos:equiposGrupo,porDefecto,visibles:[...porDefecto],soloLectura};
+  vistaGraficoActual={equipos:equiposGrupo,porDefecto,visibles:[...porDefecto]};
   $("panelFiltrosGraf").hidden=true;
   pintarFiltrosDetalle();
   pintarTablaDetalle();
@@ -1213,13 +1205,13 @@ $("cerrarDetalleGraf").onclick=()=>$("modalDetalleGrafico").close();
 $("modalDetalleGrafico").addEventListener("close",restablecerDetalle);
 $("btnCopiarTablaGraf").onclick=()=>{
   if(!vistaGraficoActual)return;
-  const cols=columnasVisibles(),equipos=vistaGraficoActual.equipos,extraerValor=extraerValorDetalle;
+  const cols=columnasVisibles(),equipos=vistaGraficoActual.equipos;
   const thead="<tr>"+cols.map(c=>`<th style="border:1px solid #cbd2d9;padding:6px 10px;background:#f3f4f6;text-align:left;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(c.label)}</th>`).join("")+"</tr>";
-  const tbody=equipos.map(eq=>"<tr>"+cols.map(c=>`<td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(extraerValor(eq,c.key))}</td>`).join("")+"</tr>").join("");
+  const tbody=equipos.map(eq=>"<tr>"+cols.map(c=>`<td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(extraerValorDetalle(eq,c.key))}</td>`).join("")+"</tr>").join("");
   const html=`<table style="border-collapse:collapse">${thead}${tbody}</table>`;
   const textoPlano=[
     cols.map(c=>c.label).join("\t"),
-    ...equipos.map(eq=>cols.map(c=>extraerValor(eq,c.key)).join("\t"))
+    ...equipos.map(eq=>cols.map(c=>extraerValorDetalle(eq,c.key)).join("\t"))
   ].join("\n");
   copiarHtmlYTexto(html,textoPlano,$("btnCopiarTablaGraf"));
 };
@@ -1258,7 +1250,7 @@ function graficos(){
     const todos=[...new Set([...datos,...(sinDato&&sinDato[0]!=="Sin adiciones"?[sinDato]:[])].flatMap(x=>x[1]))];
     const h=el("h3",undefined,"ver"),boton=el("small",`Ver todo (${todos.length})`);
     h.append(el("span",titulo),boton);h.tabIndex=0;
-    h.onclick=()=>abrirDetalleGrafico(titulo,"Todos",todos,true);
+    h.onclick=()=>abrirDetalleGrafico(titulo,"Todos",todos);
     h.onkeydown=ev=>{if(ev.key==="Enter")h.click()};
     c.append(h);
     if(!datos.length)c.append(el("div",titulo==="Adiciones de Hardware"?"Ningún equipo tiene adiciones registradas.":titulo==="Actas"?"No hay equipos instalados.":"Aún no hay información en este campo.","sin-info"));
@@ -1266,7 +1258,7 @@ function graficos(){
     datos.forEach(([k,eqs])=>{
       const fila=el("div",undefined,"fila");
       fila.title=`Clic para ver los ${eqs.length} equipos de "${k}"`;
-      fila.onclick=()=>abrirDetalleGrafico(titulo,k,eqs,false);
+      fila.onclick=()=>abrirDetalleGrafico(titulo,k,eqs);
       const nom=el("span",k),p=el("div",undefined,"pista"),i=el("i");
       i.style.width=(eqs.length/max*100)+"%";
       if(titulo==="Adiciones de Hardware" && k!=="Sin adiciones")i.style.background="#1e7b34";
@@ -1278,7 +1270,7 @@ function graficos(){
     if(sinDato){
       const [k,eqs]=sinDato,n=eqs.length;
       const nota=el("button",`${n} ${n===1?"equipo":"equipos"} ${k.toLowerCase()} · ver`,"nota-sin");
-      nota.type="button";nota.onclick=()=>abrirDetalleGrafico(titulo,k,eqs,false);
+      nota.type="button";nota.onclick=()=>abrirDetalleGrafico(titulo,k,eqs);
       c.append(nota);
     }
     return c;
