@@ -346,7 +346,7 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 <dialog id="modalDisponible" class="chico">
   <form id="formDisponible">
     <h3 style="margin:0">Paso a Bodega (DISPONIBLE)</h3>
-    <p style="color:#616e7c;font-size:13px;margin:8px 0">Se borrarán Sede, Área, Cargo y Cédula, conservando únicamente el nombre del usuario anterior. Registra las fechas del alistamiento:</p>
+    <p style="color:#616e7c;font-size:13px;margin:8px 0">Ubicación/Sede y Área pasarán a <b>BODEGA</b>; se borrarán Cargo y Cédula, conservando únicamente el nombre del usuario anterior. Registra las fechas del alistamiento:</p>
     <div class="campos" style="grid-template-columns:1fr">
       <label>Fecha y hora del Backup *<input type="datetime-local" id="fechaBackup" required></label>
       <label>Fecha y hora del Formateo *<input type="datetime-local" id="fechaFormateo" required></label>
@@ -399,7 +399,7 @@ const CAMPOS=[
   ["acta","Acta firmada"]
 ];
 
-const AREAS=["ADMINISTRACION","ALMACENAMIENTO Y DISTRIBUCION","COLCONSTRUC","COMPRAS Y ALMACEN","FINANZAS Y CONTRALORIA","GESTION COMERCIAL","HSEQ","MANTENIMIENTO","OPERACIONES","OPERACIONES CARGA SECA","OPERACIONES FLOTA PROPIA","OPERACIONES TERCEROS","PRESIDENCIA","SERVICIO AL CLIENTE","TALENTO HUMANO","TECNOLOGÍA","TRÁFICO Y SEGURIDAD"];
+const AREAS=["ADMINISTRACION","ALMACENAMIENTO Y DISTRIBUCION","BODEGA","COLCONSTRUC","COMPRAS Y ALMACEN","FINANZAS Y CONTRALORIA","GESTION COMERCIAL","HSEQ","MANTENIMIENTO","OPERACIONES","OPERACIONES CARGA SECA","OPERACIONES FLOTA PROPIA","OPERACIONES TERCEROS","PRESIDENCIA","SERVICIO AL CLIENTE","TALENTO HUMANO","TECNOLOGÍA","TRÁFICO Y SEGURIDAD"];
 const CON_ACTA=["INSTALADO","INSTALADO PRESTAMO"];
 const CAMPOS_BACKUP=["marca","modelo","producto","serial","activo","mac","productocargador","sncargador","ram","disco"];
 
@@ -448,6 +448,8 @@ const ESTADOS_NOVEDAD={
 
 const ESTADOS_PENDIENTE_NOV=["PENDIENTE USUARIO","PENDIENTE COLTANQUES"];
 const ESTADOS_TODOS_CAMPOS_NOV=["EN GARANTIA LENOVO","ESCALADO ORBE"];
+// Campos que NUNCA deben ser obligatorios en estados diferentes a SOLUCIONADO
+const CAMPOS_NO_OBLIGATORIOS_NOV=new Set(["solucion","nombreParte","numeroParte","ticketColtanques"]);
 
 const TIPOS_NOVEDAD=["Garantía de fábrica","Daño inducido","Falla de hardware","Falla de software","Hurto","Mantenimiento preventivo / correctivo","Otro"];
 const ESTADOS_USUARIO_NOV=["Activo","En préstamo","Retirado","Vacaciones / Incapacidad","Sin asignar"];
@@ -643,11 +645,11 @@ function pintarExtra(){
   $("vacioExtra").textContent=delGrupo.length?"Ningún equipo coincide con la búsqueda.":`Aún no hay equipos en ${nombreGrupo(grupoExtra)}.`;
 }
 function liberar(e){
-  if(!confirm(`¿Liberar el equipo ${e.serial}? Pasará al inventario como DISPONIBLE y se borrarán usuario, cédula, cargo, sede, área, acta y accesorios asignados.`))return;
+  if(!confirm(`¿Liberar el equipo ${e.serial}? Pasará al inventario como DISPONIBLE en BODEGA y se borrarán usuario, cédula, cargo, acta y accesorios asignados.`))return;
   const origen=grupoDe(e),antes={...e};
-  Object.assign(e,{grupo:"INVENTARIO",estado:"DISPONIBLE",usuario:"",cedula:"",cargo:"",sede:"",area:"",acta:"",accesorios:[]});
+  Object.assign(e,{grupo:"INVENTARIO",estado:"DISPONIBLE",usuario:"",cedula:"",cargo:"",sede:"BODEGA",area:"BODEGA",acta:"",accesorios:[]});
   const diffs=registrarDiferencias(antes,e);
-  cambio(e.serial,[`Liberado: pasó de ${nombreGrupo(origen)} al inventario`,...diffs].join(" | "));
+  cambio(e.serial,[`Liberado: pasó de ${nombreGrupo(origen)} al inventario (BODEGA)`,...diffs].join(" | "));
   guardar();pintar();
 }
 
@@ -826,7 +828,7 @@ function actualizarReglasCamposNovedad(){
       obligatorio=["placa","serial"].includes(k);
     }else if(esTodos){
       visible=true;
-      obligatorio=true;
+      obligatorio=!CAMPOS_NO_OBLIGATORIOS_NOV.has(k);
     }else if(esPend){
       visible=k!=="solucion";
       obligatorio=["placa","serial"].includes(k);
@@ -1667,15 +1669,15 @@ $("formDisponible").onsubmit=ev=>{
   const usrAnt=n.usuario||datosPrevios.usuario||"Sin usuario";
   const veniaDePrestamo=datosPrevios.estado==="INSTALADO PRESTAMO";
 
-  n.sede="";
-  n.area="";
+  n.sede="BODEGA";
+  n.area="BODEGA";
   n.cargo="";
   n.cedula="";
   n.usuario=usrAnt==="Sin usuario"?"":usrAnt;
 
   const registroBodega=veniaDePrestamo
-    ?`Equipo estaba en préstamo (INSTALADO PRESTAMO) a ${usrAnt} (área ${areaAnt}, sede ${sedeAnt}) y ya retornó a bodega; se realizó backup en la fecha ${fBackup} y formateo en la fecha ${fFormateo}.`
-    :`Equipo pertenecía al área ${areaAnt} de la sede ${sedeAnt} del usuario ${usrAnt} y se realizó backup en la fecha ${fBackup} y formateo en la fecha ${fFormateo}.`;
+    ?`Equipo estaba en préstamo (INSTALADO PRESTAMO) a ${usrAnt} (área ${areaAnt}, sede ${sedeAnt}) y ya retornó a BODEGA; se realizó backup en la fecha ${fBackup} y formateo en la fecha ${fFormateo}.`
+    :`Equipo pertenecía al área ${areaAnt} de la sede ${sedeAnt} del usuario ${usrAnt} y pasó a BODEGA; se realizó backup en la fecha ${fBackup} y formateo en la fecha ${fFormateo}.`;
 
   const prevHist=(editando&&Array.isArray(editando.bodegaHist))?editando.bodegaHist:[];
   n.bodegaHist=[registroBodega,...prevHist].slice(0,2);
@@ -1890,9 +1892,13 @@ $("ejemplo").onclick=()=>{if(db.equipos.length)return alert("Solo se pueden carg
   const estList=["INSTALADO","INSTALADO","INSTALADO","DISPONIBLE","PENDIENTE","GARANTIA","INSTALADO PRESTAMO","DE BAJA"];
   for(let i=1;i<=16;i++){
     const est=estList[i%estList.length];
-    const limpiar=est==="DISPONIBLE"||est==="DE BAJA";
+    const esDisp=est==="DISPONIBLE";
+    const esBaja=est==="DE BAJA";
     db.equipos.push({
-      sede:limpiar?"":s[i%3],area:limpiar?"":a[i%4],cargo:limpiar?"":ca[i%4],cedula:limpiar?"":"102030"+String(100+i),
+      sede:esDisp?"BODEGA":esBaja?"":s[i%3],
+      area:esDisp?"BODEGA":esBaja?"":a[i%4],
+      cargo:(esDisp||esBaja)?"":ca[i%4],
+      cedula:(esDisp||esBaja)?"":"102030"+String(100+i),
       estado:est,grupo:"INVENTARIO",acta:CON_ACTA.includes(est)?(i%3?"SI":"NO"):"",
       usuario:"USUARIO EJEMPLO "+i,tipo:i%3===2?"Escritorio":"Laptop",marca:marcas[i%3],modelo:mo[i%3],producto:"21LV000KLM",
       serial:"SGM0S3C"+String(i).padStart(2,"0"),activo:String(5930+i),
@@ -1901,7 +1907,7 @@ $("ejemplo").onclick=()=>{if(db.equipos.length)return alert("Solo se pueden carg
       productocargador:i%3===2?"":"5A10W86255",sncargador:i%3===2?"":"8SSA10R16922"+i,
       accesorios:i%2?[{nombre:"Mouse",cant:1},{nombre:"Maletín / Morral",cant:1}]:[],
       hardware:i%5===0?["Adición RAM: 8 GB","Adición Disco: 1 TB"]:[],
-      bodegaHist:est==="DISPONIBLE"?[`Equipo pertenecía al área ${a[i%4]} de la sede ${s[i%3]} del usuario USUARIO EJEMPLO ${i} y se realizó backup en la fecha 01/12/2026 09:30 y formateo en la fecha 01/12/2026 11:15.`]:[],
+      bodegaHist:esDisp?[`Equipo pertenecía al área ${a[i%4]} de la sede ${s[i%3]} del usuario USUARIO EJEMPLO ${i} y pasó a BODEGA; se realizó backup en la fecha 01/12/2026 09:30 y formateo en la fecha 01/12/2026 11:15.`]:[],
       demo:true
     });
   }
