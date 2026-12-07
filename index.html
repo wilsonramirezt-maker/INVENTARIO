@@ -17,7 +17,7 @@ nav{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}nav button{background
 .barra{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 input,select,textarea{font:inherit;padding:9px 11px;border:1px solid #cbd2d9;border-radius:8px;background:#fff;color:inherit}
 input:disabled,select:disabled{background:#e2e8f0;color:#475569;cursor:not-allowed;border-color:#cbd5e1}
-#buscar,#buscarHist{flex:1;min-width:240px}
+#buscar,#buscarHist,#buscarNov{flex:1;min-width:240px}
 .panel{background:#fff;border-radius:12px;overflow-x:auto}table{width:100%;border-collapse:collapse}
 th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #e4e7eb}th{font-size:12px;color:#616e7c;text-transform:uppercase;cursor:pointer;white-space:nowrap}
 .tag{border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--f);color:var(--c)}
@@ -54,10 +54,19 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 .caja-hist-ficha ul{margin:0;padding-left:18px;font-size:13px;color:#334155;display:flex;flex-direction:column;gap:6px}
 .alerta-box{background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:14px;margin:12px 0;line-height:1.5;color:#78350f;white-space:pre-wrap}
 .obs-box{background:#f8fafc;border:1px solid #cbd2d9;border-radius:8px;padding:14px;margin:12px 0;line-height:1.5;color:#1f2933;white-space:pre-wrap;max-height:200px;overflow-y:auto}
+.panel-filtros{margin-top:12px;border:1px solid #cbd2d9;border-radius:8px;padding:10px 14px;background:#f8fafc}
+.panel-filtros[hidden]{display:none}
+.panel-filtros-cab{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:8px}
+.lista-filtros{display:flex;flex-wrap:wrap;gap:6px 18px}
+.lista-filtros label{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13px;color:#1f2933;font-weight:500;cursor:pointer}
+.lista-filtros input{width:auto;margin:0}
 .tabla-modal{max-height:62vh;overflow:auto;border:1px solid #e4e7eb;border-radius:8px;margin-top:12px}
+.tabla-modal td .link{white-space:nowrap}
 .tabla-modal th{cursor:default;background:#f8fafc;position:sticky;top:0}
 .btn-ico{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0}
 .btn-ico svg{width:14px;height:14px}
+.btn-ico-lg{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0}
+.btn-ico-lg svg{width:17px;height:17px}
 .btn-liberar{background:#1e7b34;color:#fff;border:0;border-radius:6px;padding:5px 10px;font-size:12px}
 .sub{display:flex;gap:6px;margin-bottom:14px}.sub button{background:#fff;color:#1f2933;border:1px solid #cbd2d9}.sub button.activa{background:#1f2933;color:#fff}
 .grafico h3.ver{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
@@ -67,6 +76,11 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 #backup th{text-transform:none;font-size:13px}
 .sin-info{border:1px dashed #cbd2d9;border-radius:10px;padding:18px;text-align:center;color:#616e7c;font-size:13px}
 .nota-sin{margin-top:8px;background:none;color:#616e7c;padding:4px 8px;font-weight:500;font-size:12px;text-decoration:underline}
+.buscador-inv{background:#f8fafc;border:1px solid #cbd2d9;border-radius:8px;padding:12px 14px;margin-top:12px}
+.buscador-inv label{display:block;font-size:12px;font-weight:700;color:#1f2933;margin-bottom:6px}
+.buscador-inv-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.buscador-inv-fila input{flex:1;min-width:220px}
+.celda-larga{max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
 <header><div><h1>Inventario de equipos &mdash; ORBE / Coltanques</h1><small id="resumen"></small></div><button id="nuevo">+ Agregar equipo</button></header>
 <main>
@@ -83,7 +97,7 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 <section id="inventario">
   <div class="cards" id="cards"></div>
   <div class="barra">
-    <input id="buscar" type="search" placeholder="Buscar por serie, activo, usuario, cédula, cargo, marca, modelo, MAC...">
+    <input id="buscar" type="search" placeholder="Buscar por serie, placa, usuario, cédula, cargo, marca, modelo, MAC...">
     <select id="fSede"></select><select id="fArea"></select><select id="fMarca"></select><select id="fModelo"></select>
   </div>
   <div class="panel"><table><thead><tr id="cab"></tr></thead><tbody id="cuerpo"></tbody></table><div class="vacio" id="vacio"></div></div>
@@ -118,9 +132,23 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 </section>
 
 <section id="novedades" hidden>
-  <div class="grafico">
-    <h3>Novedades, Garant&iacute;as y Da&ntilde;os</h3>
-    <p style="color:#616e7c;margin:0">M&oacute;dulo en preparaci&oacute;n. Aqu&iacute; gestionaremos el ingreso de equipos por garant&iacute;a, da&ntilde;os inducidos, hurtos y el seguimiento de las intervenciones realizadas.</p>
+  <div class="cards" id="cardsNov"></div>
+  <div class="barra">
+    <input id="buscarNov" type="search" placeholder="Buscar novedad por placa, serial, modelo, ticket, caso Lenovo, usuario, área...">
+    <select id="fNovTipo"></select>
+    <button id="btnNuevaNovedad">+ Registrar novedad</button>
+  </div>
+  <div class="panel">
+    <table>
+      <thead><tr id="cabNov"></tr></thead>
+      <tbody id="cuerpoNov"></tbody>
+    </table>
+    <div class="vacio" id="vacioNov"></div>
+  </div>
+  <div class="barra" style="margin-top:14px">
+    <button class="sec" id="xlsxNov">Exportar a Excel</button>
+    <button class="sec" id="csvNov">Exportar a CSV</button>
+    <small id="cuentaNov" style="align-self:center"></small>
   </div>
 </section>
 
@@ -173,10 +201,17 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
       <h2 id="tituloDetalleGraf" style="margin:0;font-size:18px"></h2>
       <small id="subDetalleGraf" style="color:#616e7c"></small>
     </div>
-    <div style="display:flex;gap:8px">
+    <div style="display:flex;gap:8px;align-items:center">
+      <button type="button" class="sec btn-ico-lg" id="btnFiltrosGraf" title="Seleccionar columnas" aria-label="Seleccionar columnas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      </button>
       <button type="button" class="sec" id="btnCopiarTablaGraf">Copiar tabla</button>
       <button type="button" class="sec" id="cerrarDetalleGraf">Cerrar</button>
     </div>
+  </div>
+  <div id="panelFiltrosGraf" class="panel-filtros" hidden>
+    <div class="panel-filtros-cab"><b>Columnas a mostrar</b><button type="button" class="link" id="restablecerFiltrosGraf">Restablecer</button></div>
+    <div id="listaFiltrosGraf" class="lista-filtros"></div>
   </div>
   <div class="tabla-modal">
     <table>
@@ -184,6 +219,28 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
       <tbody id="cuerpoDetalleGraf"></tbody>
     </table>
   </div>
+</dialog>
+
+<!-- Modal Crear / Editar Novedad o Garantía -->
+<dialog id="modalNovedad" class="grande">
+  <form method="dialog" id="formaNovedad">
+    <h2 id="tituloModalNov" style="margin:0">Registrar novedad / garantía</h2>
+    <div class="buscador-inv">
+      <label for="busqEquipoNov">Consultar equipo en inventario por Placa o Serial (los cambios aquí no modifican el inventario)</label>
+      <div class="buscador-inv-fila">
+        <input type="text" id="busqEquipoNov" list="dlEquiposNov" placeholder="Escribe Placa o Serial y presiona Enter o Consultar...">
+        <datalist id="dlEquiposNov"></datalist>
+        <button type="button" class="sec" id="btnBuscarEqNov">Consultar equipo</button>
+      </div>
+      <small id="msgBusqNov" style="display:block;margin-top:6px;color:#616e7c"></small>
+    </div>
+    <div class="campos" id="camposNovedad"></div>
+    <div class="acciones">
+      <button type="button" class="peligro" id="btnEliminarNov" style="margin-right:auto" hidden>Eliminar</button>
+      <button type="button" class="sec" id="btnCancelarNov">Cancelar</button>
+      <button type="submit">Guardar novedad</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- Modal Principal: Crear / Editar Equipo -->
@@ -320,7 +377,7 @@ const CAMPOS=[
   ["modelo","Modelo del equipo"],
   ["producto","Número de Producto o parte"],
   ["serial","Serie"],
-  ["activo","Activo"],
+  ["activo","Placa"],
   ["mac","MAC"],
   ["ram","RAM (GB)"],
   ["disco","Disco"],
@@ -333,7 +390,6 @@ const CAMPOS=[
 
 const AREAS=["ADMINISTRACION","ALMACENAMIENTO Y DISTRIBUCION","COLCONSTRUC","COMPRAS Y ALMACEN","FINANZAS Y CONTRALORIA","GESTION COMERCIAL","HSEQ","MANTENIMIENTO","OPERACIONES","OPERACIONES CARGA SECA","OPERACIONES FLOTA PROPIA","OPERACIONES TERCEROS","PRESIDENCIA","SERVICIO AL CLIENTE","TALENTO HUMANO","TECNOLOGÍA","TRÁFICO Y SEGURIDAD"];
 const CON_ACTA=["INSTALADO","INSTALADO PRESTAMO"];
-// Unicos datos que se piden a los equipos de Backup
 const CAMPOS_BACKUP=["marca","modelo","producto","serial","activo","mac","productocargador","sncargador","ram","disco"];
 
 const CAMPOS_BLOQUEADOS=new Set(["serial","activo","mac","marca","modelo","tipo"]);
@@ -350,13 +406,45 @@ const ESTADOS={
   "DE BAJA":["#475569","#f1f5f9"]
 };
 
+// Configuración de Novedades y Garantías
+const CAMPOS_NOVEDAD=[
+  ["placa","Placa"],
+  ["serial","Serial"],
+  ["modelo","Modelo"],
+  ["ticketColtanques","Ticket Coltanques"],
+  ["estadoUsuario","Estado Usuario"],
+  ["novedad","Novedad"],
+  ["observacion","Observación"],
+  ["numeroParte","Número de Parte"],
+  ["nombreParte","Nombre de Parte"],
+  ["casoLenovo","Caso Lenovo"],
+  ["fechaReporte","Fecha Reporte"],
+  ["usuario","Usuario"],
+  ["area","Área"],
+  ["actaFirmada","Acta Firmada"],
+  ["estado","Estado"],
+  ["solucion","Solución"]
+];
+
+const ESTADOS_NOVEDAD={
+  "ABIERTO":["#d97706","#fef3c7"],
+  "EN PROCESO":["#0284c7","#e0f2fe"],
+  "EN GARANTÍA LENOVO":["#7c3aed","#ede9fe"],
+  "PENDIENTE REPUESTO":["#c2410c","#ffedd5"],
+  "CERRADO":["#1e7b34","#dcf5e0"]
+};
+
+const TIPOS_NOVEDAD=["Garantía de fábrica","Daño inducido","Falla de hardware","Falla de software","Hurto","Mantenimiento preventivo / correctivo","Otro"];
+const ESTADOS_USUARIO_NOV=["Activo","En préstamo","Retirado","Vacaciones / Incapacidad","Sin asignar"];
+
 const TIPOS=["Laptop","Escritorio","Todo en uno (AIO)","Monitor","Impresora / Escáner","Tablet / Celular","Otro"];
 const COLUMNAS=["serial","activo","usuario","sede","area","marca","modelo","estado"];
 const CLAVE="inventario-equipos-v2", NOMBRE=Object.fromEntries(CAMPOS), $=i=>document.getElementById(i);
-let db={equipos:[],historial:[],respaldo:null,cambios:false}, filtroEstado=null, orden="serial", asc=true, editando=null, puedeGuardar=true;
+let db={equipos:[],historial:[],novedades:[],respaldo:null,cambios:false}, filtroEstado=null, orden="serial", asc=true, editando=null, puedeGuardar=true;
 let flujoPendiente=null, datosObsPendientes=null, seleccionadosHist=new Set();
 let tempAccesorios=[], tempHardware=[], vistaGraficoActual=null;
 let grupoExtra="BACKUP", grupoNuevo="INVENTARIO";
+let editandoNov=null, filtroEstadoNov=null;
 
 try{const g=localStorage.getItem(CLAVE);if(g)db=JSON.parse(g)}catch(e){puedeGuardar=false}
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(db));puedeGuardar=true}catch(e){puedeGuardar=false}}
@@ -366,9 +454,10 @@ const buscarArea=t=>todasAreas().find(a=>claveArea(a)===claveArea(t));
 const grupoDe=e=>e.grupo||"INVENTARIO";
 const nombreGrupo=g=>g.charAt(0)+g.slice(1).toLowerCase();
 const inventario=()=>db.equipos.filter(e=>grupoDe(e)==="INVENTARIO");
-// Adapta datos guardados con la version anterior sin borrar nada
+
 function migrar(){
   db.areas=Array.isArray(db.areas)?db.areas:[];
+  db.novedades=Array.isArray(db.novedades)?db.novedades:[];
   db.equipos.forEach(e=>{e.grupo=grupoDe(e);if(e.area)e.area=buscarArea(e.area)||e.area});
 }
 function genId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
@@ -501,6 +590,7 @@ function pintar(){
   $("aviso").textContent=puedeGuardar?"Hay cambios sin respaldar. Descarga el respaldo en \"Importar y respaldo\".":"ATENCIÓN: este navegador no está guardando los datos. Descarga un respaldo antes de cerrar.";
   pintarExtra();
   graficos();
+  pintarNovedades();
   pintarHistorial();
 }
 
@@ -545,6 +635,212 @@ function liberar(e){
   cambio(e.serial,[`Liberado: pasó de ${nombreGrupo(origen)} al inventario`,...diffs].join(" | "));
   guardar();pintar();
 }
+
+// ---------- Novedades y Garantías ----------
+function novedadesFiltradas(){
+  const q=plano($("buscarNov").value).split(/\s+/).filter(Boolean);
+  const tipo=$("fNovTipo").value;
+  return db.novedades.filter(n=>(!filtroEstadoNov||n.estado===filtroEstadoNov)
+    &&(!tipo||n.novedad===tipo)
+    &&q.every(p=>CAMPOS_NOVEDAD.some(([k])=>plano(n[k]).includes(p))));
+}
+
+function pintarNovedades(){
+  const sTipo=$("fNovTipo"),vTipo=sTipo.value;
+  const tiposPresentes=[...new Set([...TIPOS_NOVEDAD,...db.novedades.map(n=>n.novedad).filter(Boolean)])];
+  sTipo.replaceChildren(new Option("Novedad: todas",""),...tiposPresentes.map(x=>new Option(x,x)));
+  sTipo.value=tiposPresentes.includes(vTipo)?vTipo:"";
+
+  const tarjetas=[["Total","#1f2933",null],...Object.entries(ESTADOS_NOVEDAD).map(([k,[c]])=>[k,c,k])];
+  $("cardsNov").replaceChildren(...tarjetas.map(([t,c,k])=>{
+    const b=el("button",undefined,"card"+(filtroEstadoNov===k&&k?" activa":""));
+    b.style.setProperty("--c",c);
+    b.append(el("b",db.novedades.filter(n=>!k||n.estado===k).length),el("span",t));
+    b.onclick=()=>{filtroEstadoNov=filtroEstadoNov===k?null:k;pintarNovedades()};
+    return b;
+  }));
+
+  $("cabNov").replaceChildren(...CAMPOS_NOVEDAD.map(([,t])=>el("th",t)),el("th","Acciones"));
+  const lista=novedadesFiltradas();
+  $("cuerpoNov").replaceChildren(...lista.map(n=>{
+    const tr=el("tr");
+    CAMPOS_NOVEDAD.forEach(([k])=>{
+      const td=el("td");
+      if(k==="estado"){
+        const t=el("span",n.estado||"ABIERTO","tag"),[c,f]=ESTADOS_NOVEDAD[n.estado]||["#1f2933","#e4e7eb"];
+        t.style.setProperty("--c",c);t.style.setProperty("--f",f);
+        td.append(t);
+      }else if(k==="actaFirmada"){
+        const val=n.actaFirmada||"-";
+        if(val==="SI"||val==="NO"){
+          const t=el("span",val,"tag"),[c,f]=val==="SI"?["#1e7b34","#dcf5e0"]:["#b42318","#fee2e2"];
+          t.style.setProperty("--c",c);t.style.setProperty("--f",f);
+          td.append(t);
+        }else{
+          td.textContent=val;
+        }
+      }else if(k==="observacion"||k==="solucion"){
+        td.textContent=n[k]||"-";
+        td.className="celda-larga";
+        if(n[k])td.title=n[k];
+      }else{
+        td.textContent=n[k]||"-";
+      }
+      tr.append(td);
+    });
+    const tdAcc=el("td"),wrap=el("div",undefined,"acciones-fila");
+    const btnCopiar=el("button",undefined,"btn-mini btn-ico");
+    btnCopiar.type="button";btnCopiar.innerHTML=ICONO_COPIAR;btnCopiar.title="Copiar novedad";
+    btnCopiar.onclick=()=>{
+      const filasHtml=CAMPOS_NOVEDAD.map(([k,t])=>`<tr><th style="border:1px solid #cbd2d9;padding:6px 10px;background:#f3f4f6;text-align:left;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(t)}</th><td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(n[k]||"-")}</td></tr>`).join("");
+      const textoPlano=CAMPOS_NOVEDAD.map(([k,t])=>`${t}\t${n[k]||"-"}`).join("\n");
+      copiarHtmlYTexto(`<table style="border-collapse:collapse">${filasHtml}</table>`,textoPlano,btnCopiar);
+    };
+    const btnEdit=el("button","Ver / Editar","link");
+    btnEdit.onclick=()=>abrirModalNovedad(n);
+    wrap.append(btnCopiar,btnEdit);
+    tdAcc.append(wrap);
+    tr.append(tdAcc);
+    return tr;
+  }));
+
+  $("vacioNov").hidden=lista.length>0;
+  $("vacioNov").textContent=db.novedades.length?"Ninguna novedad coincide con los filtros aplicados.":"Aún no hay novedades o garantías registradas. Haz clic en \"+ Registrar novedad\".";
+  $("cuentaNov").textContent=`Mostrando ${lista.length} de ${db.novedades.length} novedades registradas.`;
+}
+
+function poblarDatalistEquiposNov(){
+  const dl=$("dlEquiposNov");
+  dl.replaceChildren(...db.equipos.flatMap(e=>{
+    const opts=[];
+    const desc=`${e.marca||""} ${e.modelo||""} — ${e.usuario||"Sin usuario"} (${e.estado})`.trim();
+    if(e.activo)opts.push(new Option(`Placa: ${e.activo} | Serial: ${e.serial} (${desc})`,e.activo));
+    if(e.serial)opts.push(new Option(`Serial: ${e.serial} | Placa: ${e.activo||"N/A"} (${desc})`,e.serial));
+    return opts;
+  }));
+}
+
+function consultarEquipoParaNovedad(){
+  const q=plano($("busqEquipoNov").value);
+  const msg=$("msgBusqNov");
+  if(!q){
+    msg.style.color="#b42318";
+    msg.textContent="Escribe una Placa o Serial para consultar.";
+    return;
+  }
+  const eq=db.equipos.find(e=>plano(e.activo)===q || plano(e.serial)===q)
+    || db.equipos.find(e=>plano(e.activo).includes(q) || plano(e.serial).includes(q));
+
+  if(!eq){
+    msg.style.color="#b42318";
+    msg.textContent=`No se encontró ningún equipo con Placa o Serial "${$("busqEquipoNov").value.trim()}". Puedes llenar los campos manualmente.`;
+    return;
+  }
+
+  const f=$("formaNovedad");
+  const asignar=(campo,valor)=>{const elInp=f.querySelector(`[name="${campo}"]`);if(elInp)elInp.value=valor||""};
+  asignar("placa",eq.activo);
+  asignar("serial",eq.serial);
+  asignar("modelo",eq.modelo);
+  asignar("numeroParte",eq.producto);
+  asignar("usuario",eq.usuario);
+  asignar("area",eq.area);
+  asignar("actaFirmada",eq.acta||"NO");
+  asignar("estadoUsuario",eq.usuario?"Activo":"Sin asignar");
+
+  msg.style.color="#1e7b34";
+  msg.textContent=`Datos cargados desde ${nombreGrupo(grupoDe(eq))}: ${eq.marca||""} ${eq.modelo||""} (Placa: ${eq.activo||"N/A"}, Serial: ${eq.serial}). Recuerda que editar estos campos aquí no afecta el inventario.`;
+}
+
+function abrirModalNovedad(n){
+  editandoNov=n||null;
+  $("tituloModalNov").textContent=n?"Detalle / Editar novedad o garantía":"Registrar novedad / garantía";
+  $("btnEliminarNov").hidden=!n;
+  $("busqEquipoNov").value=n?(n.placa||n.serial||""):"";
+  $("msgBusqNov").textContent="";
+  poblarDatalistEquiposNov();
+
+  $("camposNovedad").replaceChildren(...CAMPOS_NOVEDAD.map(([k,titulo])=>{
+    const l=el("label",titulo+(k==="serial"||k==="novedad"?" *":""));
+    let i;
+    if(k==="estado"){
+      i=el("select");
+      i.append(...Object.keys(ESTADOS_NOVEDAD).map(x=>new Option(x,x)));
+    }else if(k==="novedad"){
+      i=el("select");
+      i.append(...TIPOS_NOVEDAD.map(x=>new Option(x,x)));
+      if(n && n.novedad && !TIPOS_NOVEDAD.includes(n.novedad))i.append(new Option(n.novedad,n.novedad));
+    }else if(k==="estadoUsuario"){
+      i=el("select");
+      i.append(...ESTADOS_USUARIO_NOV.map(x=>new Option(x,x)));
+      if(n && n.estadoUsuario && !ESTADOS_USUARIO_NOV.includes(n.estadoUsuario))i.append(new Option(n.estadoUsuario,n.estadoUsuario));
+    }else if(k==="actaFirmada"){
+      i=el("select");
+      i.append(new Option("SI","SI"),new Option("NO","NO"),new Option("N/A","N/A"));
+    }else if(k==="fechaReporte"){
+      i=el("input");
+      i.type="date";
+    }else if(k==="observacion"||k==="solucion"){
+      i=el("textarea");
+      i.rows=2;
+      l.className="ancho";
+    }else{
+      i=el("input");
+    }
+    i.name=k;
+    if(k==="serial"||k==="novedad")i.required=true;
+
+    const def=k==="estado"?"ABIERTO":k==="novedad"?"Garantía de fábrica":k==="estadoUsuario"?"Activo":k==="actaFirmada"?"NO":k==="fechaReporte"?hoy():"";
+    i.value=n?(n[k]||def):def;
+    l.append(i);
+    return l;
+  }));
+
+  $("modalNovedad").showModal();
+}
+
+$("btnNuevaNovedad").onclick=()=>abrirModalNovedad();
+$("btnCancelarNov").onclick=()=>$("modalNovedad").close();
+$("btnBuscarEqNov").onclick=consultarEquipoParaNovedad;
+$("busqEquipoNov").onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();consultarEquipoParaNovedad()}};
+
+$("formaNovedad").onsubmit=ev=>{
+  ev.preventDefault();
+  const f=new FormData($("formaNovedad"));
+  const obj=Object.fromEntries(CAMPOS_NOVEDAD.map(([k])=>[k,String(f.get(k)||"").trim()]));
+  if(!obj.serial)return alert("El Serial del equipo es obligatorio.");
+
+  if(editandoNov){
+    Object.assign(editandoNov,obj);
+    cambio(obj.serial,`Novedad actualizada (${obj.novedad} - Estado: ${obj.estado}${obj.ticketColtanques?` - Ticket: ${obj.ticketColtanques}`:""})`);
+  }else{
+    obj.id=genId();
+    db.novedades.unshift(obj);
+    cambio(obj.serial,`Novedad registrada: ${obj.novedad} (Estado: ${obj.estado}${obj.ticketColtanques?` - Ticket: ${obj.ticketColtanques}`:""})`);
+  }
+  db.cambios=true;
+  guardar();
+  $("modalNovedad").close();
+  pintar();
+};
+
+$("btnEliminarNov").onclick=()=>{
+  if(!editandoNov)return;
+  if(!confirm("¿Eliminar este registro de novedad / garantía?"))return;
+  db.novedades=db.novedades.filter(x=>x!==editandoNov);
+  cambio(editandoNov.serial,`Novedad eliminada (${editandoNov.novedad})`);
+  db.cambios=true;
+  guardar();
+  $("modalNovedad").close();
+  pintar();
+};
+
+const matrizNovedades=lista=>[
+  CAMPOS_NOVEDAD.map(([,t])=>t),
+  ...lista.map(n=>CAMPOS_NOVEDAD.map(([k])=>n[k]||""))
+];
+$("csvNov").onclick=()=>bajar(`novedades_garantias_${hoy()}.csv`,aCsv(matrizNovedades(novedadesFiltradas())),"text/csv");
+$("xlsxNov").onclick=()=>bajar(`novedades_garantias_${hoy()}.xlsx`,libro(matrizNovedades(novedadesFiltradas())),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
 function pintarHistorial(){
   const q=plano($("buscarHist").value).split(/\s+/).filter(Boolean);
@@ -615,73 +911,44 @@ function obtenerCategoriasAdiciones(e){
   return [...cats];
 }
 
-function abrirDetalleGrafico(tipoGrafico,etiquetaGrupo,equiposGrupo){
-  $("tituloDetalleGraf").textContent=`${tipoGrafico}: ${etiquetaGrupo}`;
-  $("subDetalleGraf").textContent=`${equiposGrupo.length} ${equiposGrupo.length===1?"equipo encontrado":"equipos encontrados"}`;
+const COLS_DETALLE=[
+  ...CAMPOS.filter(([k])=>k!=="ram"&&k!=="disco").map(([k,t])=>({key:k,label:t})),
+  {key:"_ram",label:"RAM (Principal / Adic.)"},
+  {key:"_disco",label:"Disco (Principal / Adic.)"},
+  {key:"_acc",label:"Accesorios"},
+  {key:"_hw",label:"Detalle de Adiciones"}
+];
 
-  // Definir columnas contextuales según el gráfico consultado
-  let cols=[];
-  if(tipoGrafico==="Por estado" || tipoGrafico==="Actas"){
-    // Muestra toda la información completa del equipo
-    cols=[
-      ...CAMPOS.map(([k,t])=>({key:k,label:t})),
-      {key:"_acc",label:"Accesorios"},
-      {key:"_hw",label:"Actualización de hardware"}
-    ];
-  }else if(tipoGrafico==="Por Area" || tipoGrafico==="Por Ubicación o Sede"){
-    // Muestra Serie, Activo (Placa), Usuario, Área, Sede, Cargo y Estado
-    cols=[
-      {key:"serial",label:"Serie"},
-      {key:"activo",label:"Activo / Placa"},
-      {key:"usuario",label:"Usuario"},
-      {key:"area",label:"Area"},
-      {key:"sede",label:"Ubicación o Sede"},
-      {key:"cargo",label:"Cargo"},
-      {key:"estado",label:"Estado"}
-    ];
-  }else if(tipoGrafico==="Adiciones de Hardware"){
-    // Muestra detalle técnico y ampliaciones
-    cols=[
-      {key:"serial",label:"Serie"},
-      {key:"activo",label:"Activo"},
-      {key:"usuario",label:"Usuario"},
-      {key:"marca",label:"Marca"},
-      {key:"modelo",label:"Modelo del equipo"},
-      {key:"_ram",label:"RAM (Principal / Adic.)"},
-      {key:"_disco",label:"Disco (Principal / Adic.)"},
-      {key:"_hw",label:"Detalle de Adiciones"},
-      {key:"estado",label:"Estado"}
-    ];
-  }else{
-    // Por Tipo, Marca o Modelo
-    cols=[
-      {key:"serial",label:"Serie"},
-      {key:"activo",label:"Activo"},
-      {key:"usuario",label:"Usuario"},
-      {key:"sede",label:"Ubicación o Sede"},
-      {key:"area",label:"Area"},
-      {key:"marca",label:"Marca"},
-      {key:"modelo",label:"Modelo del equipo"},
-      {key:"estado",label:"Estado"}
-    ];
-  }
+const COLS_GRAFICO={
+  "Por estado":["activo","serial","usuario","estado"],
+  "Actas":["activo","serial","usuario","acta"],
+  "Adiciones de Hardware":["serial","activo","marca","modelo","_ram","_disco","_hw"],
+  "Por Tipo de equipo":["serial","activo","usuario","tipo","marca","modelo"],
+  "Por Ubicación o Sede":["serial","activo","usuario","sede","area"],
+  "Por Area":["serial","activo","usuario","area","cargo"],
+  "Por Marca":["serial","activo","usuario","marca","modelo"],
+  "Por Modelo del equipo":["serial","activo","usuario","marca","modelo"]
+};
+const COLS_POR_DEFECTO=["serial","activo","usuario","estado"];
 
-  const extraerValor=(eq,key)=>{
-    if(key==="_ram" || key==="ram")return textoRamCompleto(eq);
-    if(key==="_disco" || key==="disco")return textoDiscoCompleto(eq);
-    if(key==="_acc")return textoAccesorios(eq);
-    if(key==="_hw")return textoHardware(eq);
-    return eq[key]||"-";
-  };
+function extraerValorDetalle(eq,key){
+  if(key==="_ram")return textoRamCompleto(eq);
+  if(key==="_disco")return textoDiscoCompleto(eq);
+  if(key==="_acc")return textoAccesorios(eq);
+  if(key==="_hw")return textoHardware(eq);
+  if(key==="acta")return CON_ACTA.includes(eq.estado)?(eq.acta||"SIN DATO"):"-";
+  return eq[key]||"-";
+}
 
-  vistaGraficoActual={cols,equipos:equiposGrupo,extraerValor};
+function columnasVisibles(){
+  const v=vistaGraficoActual;
+  return v.visibles.map(k=>COLS_DETALLE.find(c=>c.key===k)).filter(Boolean);
+}
 
-  $("cabDetalleGraf").replaceChildren(
-    ...cols.map(c=>el("th",c.label)),
-    el("th","Acción")
-  );
-
-  $("cuerpoDetalleGraf").replaceChildren(...equiposGrupo.map(eq=>{
+function pintarTablaDetalle(){
+  const v=vistaGraficoActual,cols=columnasVisibles();
+  $("cabDetalleGraf").replaceChildren(...cols.map(c=>el("th",c.label)),el("th","Acción"));
+  $("cuerpoDetalleGraf").replaceChildren(...v.equipos.map(eq=>{
     const tr=el("tr");
     cols.forEach(c=>{
       const td=el("td");
@@ -689,8 +956,12 @@ function abrirDetalleGrafico(tipoGrafico,etiquetaGrupo,equiposGrupo){
         const t=el("span",eq.estado,"tag"),[col,f]=ESTADOS[eq.estado]||["#1f2933","#e4e7eb"];
         t.style.setProperty("--c",col);t.style.setProperty("--f",f);
         td.append(t);
+      }else if(c.key==="acta"&&CON_ACTA.includes(eq.estado)){
+        const val=extraerValorDetalle(eq,"acta"),t=el("span",val,"tag"),[col,f]=val==="SI"?["#1e7b34","#dcf5e0"]:val==="NO"?["#b42318","#fee2e2"]:["#93670a","#fef3c7"];
+        t.style.setProperty("--c",col);t.style.setProperty("--f",f);
+        td.append(t);
       }else{
-        const val=extraerValor(eq,c.key);
+        const val=extraerValorDetalle(eq,c.key);
         td.textContent=val;
         if((c.key==="_ram"||c.key==="_disco"||c.key==="_hw") && val!=="-" && val!=="Ninguna")td.className="hw-extra";
       }
@@ -702,14 +973,51 @@ function abrirDetalleGrafico(tipoGrafico,etiquetaGrupo,equiposGrupo){
     tr.append(tdAcc);
     return tr;
   }));
+}
 
+function pintarFiltrosDetalle(){
+  const v=vistaGraficoActual;
+  $("listaFiltrosGraf").replaceChildren(...COLS_DETALLE.map(c=>{
+    const l=el("label"),i=el("input");
+    i.type="checkbox";i.checked=v.visibles.includes(c.key);
+    i.onchange=()=>{
+      if(i.checked){if(!v.visibles.includes(c.key))v.visibles.push(c.key)}
+      else{
+        if(v.visibles.length===1){i.checked=true;return alert("Debe quedar al menos una columna.")}
+        v.visibles=v.visibles.filter(k=>k!==c.key);
+      }
+      pintarTablaDetalle();
+    };
+    l.append(i,c.label);
+    return l;
+  }));
+}
+
+function restablecerDetalle(){
+  if(!vistaGraficoActual)return;
+  vistaGraficoActual.visibles=[...vistaGraficoActual.porDefecto];
+  $("panelFiltrosGraf").hidden=true;
+  pintarFiltrosDetalle();pintarTablaDetalle();
+}
+
+function abrirDetalleGrafico(tipoGrafico,etiquetaGrupo,equiposGrupo){
+  $("tituloDetalleGraf").textContent=`${tipoGrafico}: ${etiquetaGrupo}`;
+  $("subDetalleGraf").textContent=`${equiposGrupo.length} ${equiposGrupo.length===1?"equipo encontrado":"equipos encontrados"}`;
+  const porDefecto=COLS_GRAFICO[tipoGrafico]||COLS_POR_DEFECTO;
+  vistaGraficoActual={equipos:equiposGrupo,porDefecto,visibles:[...porDefecto]};
+  $("panelFiltrosGraf").hidden=true;
+  pintarFiltrosDetalle();
+  pintarTablaDetalle();
   $("modalDetalleGrafico").showModal();
 }
 
+$("btnFiltrosGraf").onclick=()=>{$("panelFiltrosGraf").hidden=!$("panelFiltrosGraf").hidden};
+$("restablecerFiltrosGraf").onclick=restablecerDetalle;
 $("cerrarDetalleGraf").onclick=()=>$("modalDetalleGrafico").close();
+$("modalDetalleGrafico").addEventListener("close",restablecerDetalle);
 $("btnCopiarTablaGraf").onclick=()=>{
   if(!vistaGraficoActual)return;
-  const {cols,equipos,extraerValor}=vistaGraficoActual;
+  const cols=columnasVisibles(),equipos=vistaGraficoActual.equipos,extraerValor=extraerValorDetalle;
   const thead="<tr>"+cols.map(c=>`<th style="border:1px solid #cbd2d9;padding:6px 10px;background:#f3f4f6;text-align:left;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(c.label)}</th>`).join("")+"</tr>";
   const tbody=equipos.map(eq=>"<tr>"+cols.map(c=>`<td style="border:1px solid #cbd2d9;padding:6px 10px;font-family:Segoe UI,sans-serif;font-size:12px">${escHtml(extraerValor(eq,c.key))}</td>`).join("")+"</tr>").join("");
   const html=`<table style="border-collapse:collapse">${thead}${tbody}</table>`;
@@ -751,7 +1059,7 @@ function graficos(){
 
     const max=Math.max(1,...datos.map(x=>x[1].length));
     const c=el("div",undefined,"grafico");
-    const todos=[...new Set([...datos,...(sinDato?[sinDato]:[])].flatMap(x=>x[1]))];
+    const todos=[...new Set([...datos,...(sinDato&&sinDato[0]!=="Sin adiciones"?[sinDato]:[])].flatMap(x=>x[1]))];
     const h=el("h3",undefined,"ver"),boton=el("small",`Ver todo (${todos.length})`);
     h.append(el("span",titulo),boton);h.tabIndex=0;
     h.onclick=()=>abrirDetalleGrafico(titulo,"Todos",todos);
@@ -914,7 +1222,6 @@ function abrir(e){
   const forma=$("forma"),estado=forma.querySelector('[name="estado"]');
   if(!e)estado.value=grupoNuevo==="BACKUP"?"DISPONIBLE":"INSTALADO";
   estado.onchange=mostrarActa;mostrarActa();
-  // Si cambia la persona asignada, el acta anterior ya no sirve
   if(e)["usuario","cedula"].forEach(k=>forma.querySelector(`[name="${k}"]`).oninput=()=>{
     const igual=["usuario","cedula"].every(c=>forma.querySelector(`[name="${c}"]`).value.trim()===(e[c]||""));
     forma.querySelectorAll('[name="acta"]').forEach(r=>r.checked=!!igual&&r.value===e.acta);
@@ -1070,7 +1377,7 @@ function procesarFlujoEstados(n,datosPrevios){
     $("descPrestamo").textContent=`El equipo ${n.serial} permanece cargado a ${n.usuario||"Sin usuario"} (${n.area||"Sin área"}). ¿Deseas asignarle un equipo disponible en calidad de INSTALADO PRESTAMO?`;
     const sel=$("selEquipoPrestamo");
     if(disponibles.length){
-      sel.replaceChildren(...disponibles.map(d=>new Option(`${d.serial} — ${d.marca||""} ${d.modelo||"Sin modelo"} (Activo: ${d.activo||"N/A"})`.replace(/\s+/g," "),d.serial)));
+      sel.replaceChildren(...disponibles.map(d=>new Option(`${d.serial} — ${d.marca||""} ${d.modelo||"Sin modelo"} (Placa: ${d.activo||"N/A"})`.replace(/\s+/g," "),d.serial)));
       $("btnConfirmarPrestamo").disabled=false;
     }else{
       sel.replaceChildren(new Option("No hay equipos en estado DISPONIBLE actualmente",""));
@@ -1318,6 +1625,7 @@ function importar(texto,grupo="INVENTARIO"){
   const claves=cab.map(h=>{
     const p=plano(h);
     if(p==="serial")return "serial";
+    if(p==="activo"||p==="placa")return "activo";
     if(p==="disco (gb)"||p==="disco")return "disco";
     return (CAMPOS.find(([k,n])=>p===plano(n)||p===k)||[])[0];
   }).map(k=>grupo==="BACKUP"&&!CAMPOS_BACKUP.includes(k)?undefined:k);
@@ -1404,11 +1712,12 @@ $("ejemplo").onclick=()=>{if(db.equipos.length)return alert("Solo se pueden carg
     });
   }
   guardar();pintar();ver("inventario")};
-$("vaciar").onclick=()=>{if(prompt("Esto borra todo el inventario de este navegador. Escribe BORRAR para confirmar.")==="BORRAR"){db={equipos:[],historial:[],respaldo:null,cambios:false,areas:[]};filtroEstado=null;seleccionadosHist.clear();guardar();pintar()}};
+$("vaciar").onclick=()=>{if(prompt("Esto borra todo el inventario de este navegador. Escribe BORRAR para confirmar.")==="BORRAR"){db={equipos:[],historial:[],novedades:[],respaldo:null,cambios:false,areas:[]};filtroEstado=null;filtroEstadoNov=null;seleccionadosHist.clear();guardar();pintar()}};
 
 function ver(v){document.querySelectorAll("section").forEach(s=>s.hidden=s.id!==v);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("activa",b.dataset.vista===v))}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ver(b.dataset.vista));
 ["buscar","fSede","fArea","fMarca","fModelo"].forEach(i=>$(i).addEventListener("input",pintar));
+["buscarNov","fNovTipo"].forEach(i=>$(i).addEventListener("input",pintarNovedades));
 $("buscarHist").addEventListener("input",pintarHistorial);
 $("buscarExtra").addEventListener("input",pintarExtra);
 document.querySelectorAll(".sub button").forEach(b=>b.onclick=()=>{grupoExtra=b.dataset.grupo;pintarExtra()});
