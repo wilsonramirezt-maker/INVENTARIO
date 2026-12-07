@@ -20,7 +20,7 @@ input:disabled,select:disabled{background:#e2e8f0;color:#475569;cursor:not-allow
 #buscar,#buscarHist,#buscarNov{flex:1;min-width:240px}
 .panel{background:#fff;border-radius:12px;overflow-x:auto}table{width:100%;border-collapse:collapse}
 th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #e4e7eb}th{font-size:12px;color:#616e7c;text-transform:uppercase;cursor:pointer;white-space:nowrap}
-.tag{border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--f);color:var(--c)}
+.tag{border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--f);color:var(--c);display:inline-block}
 .hw-extra{font-weight:600;color:#0f172a;white-space:nowrap}
 .link{background:none;color:#1d4ed8;padding:0;text-decoration:underline;font-weight:600}
 .link-del{background:none;color:#b42318;padding:0;text-decoration:underline;font-weight:600}
@@ -81,6 +81,11 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 .buscador-inv-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .buscador-inv-fila input{flex:1;min-width:220px}
 .celda-larga{max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resumen-eq-nov{background:#f8fafc;border:1px solid #cbd2d9;border-radius:8px;padding:12px 14px;margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 14px;font-size:13px}
+.resumen-eq-nov div span{display:block;font-size:11px;color:#616e7c;font-weight:600;text-transform:uppercase}
+.tag-hover{position:relative;cursor:help}
+.tag-hover::after{content:attr(data-nota);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:#1f2933;color:#fff;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:400;white-space:normal;width:max-content;max-width:280px;box-shadow:0 10px 25px #0004;opacity:0;pointer-events:none;transition:opacity .15s;z-index:30;line-height:1.4;text-align:left}
+.tag-hover:hover::after{opacity:1}
 </style></head><body>
 <header><div><h1>Inventario de equipos &mdash; ORBE / Coltanques</h1><small id="resumen"></small></div><button id="nuevo">+ Agregar equipo</button></header>
 <main>
@@ -225,20 +230,26 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 <dialog id="modalNovedad" class="grande">
   <form method="dialog" id="formaNovedad">
     <h2 id="tituloModalNov" style="margin:0">Registrar novedad / garantía</h2>
-    <div class="buscador-inv">
-      <label for="busqEquipoNov">Consultar equipo en inventario por Placa o Serial (los cambios aquí no modifican el inventario)</label>
+
+    <!-- Paso 1 (Creación): Solo Placa para traer datos del inventario -->
+    <div id="bloqueCreacionNov" class="buscador-inv">
+      <label for="inpPlacaCrearNov">Placa del equipo * (se traerán automáticamente los datos registrados en el inventario)</label>
       <div class="buscador-inv-fila">
-        <input type="text" id="busqEquipoNov" list="dlEquiposNov" placeholder="Escribe Placa o Serial y presiona Enter o Consultar...">
-        <datalist id="dlEquiposNov"></datalist>
-        <button type="button" class="sec" id="btnBuscarEqNov">Consultar equipo</button>
+        <input type="text" id="inpPlacaCrearNov" list="dlPlacasNov" placeholder="Ingresa la Placa del equipo...">
+        <datalist id="dlPlacasNov"></datalist>
+        <button type="button" class="sec" id="btnBuscarPlacaNov">Buscar placa</button>
       </div>
       <small id="msgBusqNov" style="display:block;margin-top:6px;color:#616e7c"></small>
+      <div id="previewEquipoNov" class="resumen-eq-nov" hidden></div>
     </div>
+
+    <!-- Paso 2 (Edición): Campos dinámicos según estado (no afectan el inventario) -->
     <div class="campos" id="camposNovedad"></div>
+
     <div class="acciones">
       <button type="button" class="peligro" id="btnEliminarNov" style="margin-right:auto" hidden>Eliminar</button>
       <button type="button" class="sec" id="btnCancelarNov">Cancelar</button>
-      <button type="submit">Guardar novedad</button>
+      <button type="submit" id="btnGuardarNov">Guardar novedad</button>
     </div>
   </form>
 </dialog>
@@ -427,12 +438,16 @@ const CAMPOS_NOVEDAD=[
 ];
 
 const ESTADOS_NOVEDAD={
-  "ABIERTO":["#d97706","#fef3c7"],
-  "EN PROCESO":["#0284c7","#e0f2fe"],
-  "EN GARANTÍA LENOVO":["#7c3aed","#ede9fe"],
-  "PENDIENTE REPUESTO":["#c2410c","#ffedd5"],
-  "CERRADO":["#1e7b34","#dcf5e0"]
+  "ABIERTO":["#1d4ed8","#dbeafe"],
+  "EN GARANTIA LENOVO":["#7c3aed","#ede9fe"],
+  "ESCALADO ORBE":["#0284c7","#e0f2fe"],
+  "PENDIENTE USUARIO":["#d97706","#fef3c7"],
+  "PENDIENTE COLTANQUES":["#c2410c","#ffedd5"],
+  "SOLUCIONADO":["#1e7b34","#dcf5e0"]
 };
+
+const ESTADOS_PENDIENTE_NOV=["PENDIENTE USUARIO","PENDIENTE COLTANQUES"];
+const ESTADOS_TODOS_CAMPOS_NOV=["EN GARANTIA LENOVO","ESCALADO ORBE"];
 
 const TIPOS_NOVEDAD=["Garantía de fábrica","Daño inducido","Falla de hardware","Falla de software","Hurto","Mantenimiento preventivo / correctivo","Otro"];
 const ESTADOS_USUARIO_NOV=["Activo","En préstamo","Retirado","Vacaciones / Incapacidad","Sin asignar"];
@@ -444,7 +459,7 @@ let db={equipos:[],historial:[],novedades:[],respaldo:null,cambios:false}, filtr
 let flujoPendiente=null, datosObsPendientes=null, seleccionadosHist=new Set();
 let tempAccesorios=[], tempHardware=[], vistaGraficoActual=null;
 let grupoExtra="BACKUP", grupoNuevo="INVENTARIO";
-let editandoNov=null, filtroEstadoNov=null;
+let editandoNov=null, filtroEstadoNov=null, equipoEncontradoCrearNov=null;
 
 try{const g=localStorage.getItem(CLAVE);if(g)db=JSON.parse(g)}catch(e){puedeGuardar=false}
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(db));puedeGuardar=true}catch(e){puedeGuardar=false}}
@@ -642,7 +657,7 @@ function novedadesFiltradas(){
   const tipo=$("fNovTipo").value;
   return db.novedades.filter(n=>(!filtroEstadoNov||n.estado===filtroEstadoNov)
     &&(!tipo||n.novedad===tipo)
-    &&q.every(p=>CAMPOS_NOVEDAD.some(([k])=>plano(n[k]).includes(p))));
+    &&q.every(p=>CAMPOS_NOVEDAD.some(([k])=>plano(n[k]).includes(p))||plano(n.notaPendiente).includes(p)));
 }
 
 function pintarNovedades(){
@@ -664,11 +679,22 @@ function pintarNovedades(){
   const lista=novedadesFiltradas();
   $("cuerpoNov").replaceChildren(...lista.map(n=>{
     const tr=el("tr");
+    const notaHover=(n.notaPendiente||n.observacion||"").trim();
+    const esPendiente=ESTADOS_PENDIENTE_NOV.includes(n.estado);
+    if(esPendiente && notaHover)tr.title=`Nota (${n.estado}): ${notaHover}`;
+
     CAMPOS_NOVEDAD.forEach(([k])=>{
       const td=el("td");
       if(k==="estado"){
-        const t=el("span",n.estado||"ABIERTO","tag"),[c,f]=ESTADOS_NOVEDAD[n.estado]||["#1f2933","#e4e7eb"];
+        const estActual=n.estado||"ABIERTO";
+        const t=el("span",estActual,"tag"),[c,f]=ESTADOS_NOVEDAD[estActual]||["#1f2933","#e4e7eb"];
         t.style.setProperty("--c",c);t.style.setProperty("--f",f);
+        if(esPendiente){
+          const txtNota=notaHover||"Sin anotación registrada";
+          t.classList.add("tag-hover");
+          t.dataset.nota=txtNota;
+          t.title=txtNota;
+        }
         td.append(t);
       }else if(k==="actaFirmada"){
         const val=n.actaFirmada||"-";
@@ -679,10 +705,15 @@ function pintarNovedades(){
         }else{
           td.textContent=val;
         }
-      }else if(k==="observacion"||k==="solucion"){
-        td.textContent=n[k]||"-";
+      }else if(k==="observacion"){
+        const valObs=n.observacion||n.notaPendiente||"-";
+        td.textContent=valObs;
         td.className="celda-larga";
-        if(n[k])td.title=n[k];
+        if(valObs!=="-")td.title=valObs;
+      }else if(k==="solucion"){
+        td.textContent=n.solucion||"-";
+        td.className="celda-larga";
+        if(n.solucion)td.title=n.solucion;
       }else{
         td.textContent=n[k]||"-";
       }
@@ -709,71 +740,176 @@ function pintarNovedades(){
   $("cuentaNov").textContent=`Mostrando ${lista.length} de ${db.novedades.length} novedades registradas.`;
 }
 
-function poblarDatalistEquiposNov(){
-  const dl=$("dlEquiposNov");
-  dl.replaceChildren(...db.equipos.flatMap(e=>{
-    const opts=[];
-    const desc=`${e.marca||""} ${e.modelo||""} — ${e.usuario||"Sin usuario"} (${e.estado})`.trim();
-    if(e.activo)opts.push(new Option(`Placa: ${e.activo} | Serial: ${e.serial} (${desc})`,e.activo));
-    if(e.serial)opts.push(new Option(`Serial: ${e.serial} | Placa: ${e.activo||"N/A"} (${desc})`,e.serial));
-    return opts;
+function poblarDatalistPlacasNov(){
+  const dl=$("dlPlacasNov");
+  dl.replaceChildren(...db.equipos.filter(e=>e.activo).map(e=>{
+    const desc=`${e.marca||""} ${e.modelo||""} | Serial: ${e.serial} | ${e.usuario||"Sin usuario"} (${e.estado})`.trim();
+    return new Option(`Placa: ${e.activo} — ${desc}`,e.activo);
   }));
 }
 
-function consultarEquipoParaNovedad(){
-  const q=plano($("busqEquipoNov").value);
+function buscarPorPlacaParaCrear(){
+  const q=plano($("inpPlacaCrearNov").value);
   const msg=$("msgBusqNov");
+  const prev=$("previewEquipoNov");
+  equipoEncontradoCrearNov=null;
+  prev.hidden=true;
+
   if(!q){
     msg.style.color="#b42318";
-    msg.textContent="Escribe una Placa o Serial para consultar.";
+    msg.textContent="Ingresa la Placa del equipo para buscarlo en el inventario.";
     return;
   }
-  const eq=db.equipos.find(e=>plano(e.activo)===q || plano(e.serial)===q)
-    || db.equipos.find(e=>plano(e.activo).includes(q) || plano(e.serial).includes(q));
 
+  const eq=db.equipos.find(e=>plano(e.activo)===q) || db.equipos.find(e=>plano(e.activo).includes(q));
   if(!eq){
     msg.style.color="#b42318";
-    msg.textContent=`No se encontró ningún equipo con Placa o Serial "${$("busqEquipoNov").value.trim()}". Puedes llenar los campos manualmente.`;
+    msg.textContent=`No se encontró ningún equipo con Placa "${$("inpPlacaCrearNov").value.trim()}" en el inventario.`;
     return;
   }
 
-  const f=$("formaNovedad");
-  const asignar=(campo,valor)=>{const elInp=f.querySelector(`[name="${campo}"]`);if(elInp)elInp.value=valor||""};
-  asignar("placa",eq.activo);
-  asignar("serial",eq.serial);
-  asignar("modelo",eq.modelo);
-  asignar("numeroParte",eq.producto);
-  asignar("usuario",eq.usuario);
-  asignar("area",eq.area);
-  asignar("actaFirmada",eq.acta||"NO");
-  asignar("estadoUsuario",eq.usuario?"Activo":"Sin asignar");
-
+  equipoEncontradoCrearNov=eq;
   msg.style.color="#1e7b34";
-  msg.textContent=`Datos cargados desde ${nombreGrupo(grupoDe(eq))}: ${eq.marca||""} ${eq.modelo||""} (Placa: ${eq.activo||"N/A"}, Serial: ${eq.serial}). Recuerda que editar estos campos aquí no afecta el inventario.`;
+  msg.textContent=`Equipo encontrado en ${nombreGrupo(grupoDe(eq))}. Se creará en estado ABIERTO con los datos actuales del equipo:`;
+
+  const datos=[
+    ["Placa",eq.activo||"-"],
+    ["Serial",eq.serial||"-"],
+    ["Modelo",`${eq.marca||""} ${eq.modelo||""}`.trim()||"-"],
+    ["Número de Parte",eq.producto||"-"],
+    ["Usuario",eq.usuario||"Sin usuario"],
+    ["Área",eq.area||"Sin área"],
+    ["Acta Firmada",eq.acta||"NO"],
+    ["Estado en Inventario",eq.estado||"-"]
+  ];
+  prev.replaceChildren(...datos.map(([k,v])=>{
+    const d=el("div");
+    d.append(el("span",k),document.createTextNode(v));
+    return d;
+  }));
+  prev.hidden=false;
+}
+
+function actualizarReglasCamposNovedad(){
+  const f=$("formaNovedad");
+  const selEstado=f.querySelector('[name="estado"]');
+  if(!selEstado)return;
+  const est=selEstado.value;
+  const esTodos=ESTADOS_TODOS_CAMPOS_NOV.includes(est);
+  const esPend=ESTADOS_PENDIENTE_NOV.includes(est);
+  const esSol=est==="SOLUCIONADO";
+
+  // Mostrar/ocultar campo específico de nota de pendiente
+  const lblNotaPend=f.querySelector('[data-campo="notaPendiente"]');
+  const inpNotaPend=f.querySelector('[name="notaPendiente"]');
+  if(lblNotaPend && inpNotaPend){
+    lblNotaPend.hidden=!esPend;
+    inpNotaPend.required=esPend;
+    inpNotaPend.disabled=!esPend;
+    lblNotaPend.firstChild.textContent=est==="PENDIENTE USUARIO"
+      ?"Nota: ¿Por qué está pendiente de usuario? *"
+      :"Nota: ¿Por qué está pendiente de Coltanques? *";
+  }
+
+  // Configurar visibilidad y obligatoriedad de los demás campos según estado
+  CAMPOS_NOVEDAD.forEach(([k,titulo])=>{
+    if(k==="estado")return;
+    const lbl=f.querySelector(`[data-campo="${k}"]`);
+    const inp=f.querySelector(`[name="${k}"]`);
+    if(!lbl || !inp)return;
+
+    let visible=true;
+    let obligatorio=false;
+
+    if(est==="ABIERTO"){
+      visible=["placa","serial","modelo","numeroParte","usuario","area","actaFirmada","estadoUsuario","fechaReporte","novedad","observacion"].includes(k);
+      obligatorio=["placa","serial"].includes(k);
+    }else if(esTodos){
+      visible=true;
+      obligatorio=true;
+    }else if(esPend){
+      visible=k!=="solucion";
+      obligatorio=["placa","serial"].includes(k);
+    }else if(esSol){
+      visible=true;
+      obligatorio=["placa","serial","solucion"].includes(k);
+    }
+
+    lbl.hidden=!visible;
+    inp.required=visible && obligatorio;
+    const baseTitulo=k==="solucion"?"Solución / Anotaciones de lo que se hizo":titulo;
+    lbl.firstChild.textContent=baseTitulo+(obligatorio?" *":"");
+  });
 }
 
 function abrirModalNovedad(n){
   editandoNov=n||null;
-  $("tituloModalNov").textContent=n?"Detalle / Editar novedad o garantía":"Registrar novedad / garantía";
-  $("btnEliminarNov").hidden=!n;
-  $("busqEquipoNov").value=n?(n.placa||n.serial||""):"";
-  $("msgBusqNov").textContent="";
-  poblarDatalistEquiposNov();
+  equipoEncontradoCrearNov=null;
 
-  $("camposNovedad").replaceChildren(...CAMPOS_NOVEDAD.map(([k,titulo])=>{
-    const l=el("label",titulo+(k==="serial"||k==="novedad"?" *":""));
+  if(!n){
+    // Modo Creación: solo Placa y estado fijo ABIERTO
+    $("tituloModalNov").textContent="Registrar nueva novedad (Estado: ABIERTO)";
+    $("bloqueCreacionNov").hidden=false;
+    $("camposNovedad").hidden=true;
+    $("camposNovedad").replaceChildren();
+    $("btnEliminarNov").hidden=true;
+    $("btnGuardarNov").textContent="Crear en estado ABIERTO";
+    $("inpPlacaCrearNov").value="";
+    $("msgBusqNov").style.color="#616e7c";
+    $("msgBusqNov").textContent="El caso se creará inicialmente en estado ABIERTO. Luego podrás editarlo para cambiar su estado.";
+    $("previewEquipoNov").hidden=true;
+    poblarDatalistPlacasNov();
+    $("modalNovedad").showModal();
+    $("inpPlacaCrearNov").focus();
+    return;
+  }
+
+  // Modo Edición: permite cambiar estado y solicita campos según el estado elegido
+  $("tituloModalNov").textContent=`Gestionar novedad — Placa ${n.placa||"N/A"} (${n.serial})`;
+  $("bloqueCreacionNov").hidden=true;
+  $("camposNovedad").hidden=false;
+  $("btnEliminarNov").hidden=false;
+  $("btnGuardarNov").textContent="Guardar cambios";
+
+  const nodos=[];
+
+  // Selector de Estado primero para controlar dinámicamente el resto del formulario
+  const lEst=el("label","Estado del caso *");
+  lEst.dataset.campo="estado";
+  const sEst=el("select");
+  sEst.name="estado";
+  sEst.append(...Object.keys(ESTADOS_NOVEDAD).map(x=>new Option(x,x)));
+  sEst.value=ESTADOS_NOVEDAD[n.estado]?n.estado:"ABIERTO";
+  sEst.onchange=actualizarReglasCamposNovedad;
+  lEst.append(sEst);
+  nodos.push(lEst);
+
+  // Campo dedicado de Nota de Pendiente (visible en PENDIENTE USUARIO / PENDIENTE COLTANQUES)
+  const lNota=el("label","Nota: ¿Por qué está pendiente? *");
+  lNota.dataset.campo="notaPendiente";
+  lNota.className="ancho";
+  const tNota=el("textarea");
+  tNota.name="notaPendiente";
+  tNota.rows=2;
+  tNota.placeholder="Escribe el motivo por el cual el caso queda pendiente...";
+  tNota.value=n.notaPendiente||"";
+  lNota.append(tNota);
+  nodos.push(lNota);
+
+  // Resto de campos definidos
+  CAMPOS_NOVEDAD.forEach(([k,titulo])=>{
+    if(k==="estado")return;
+    const l=el("label",titulo);
+    l.dataset.campo=k;
     let i;
-    if(k==="estado"){
-      i=el("select");
-      i.append(...Object.keys(ESTADOS_NOVEDAD).map(x=>new Option(x,x)));
-    }else if(k==="novedad"){
+    if(k==="novedad"){
       i=el("select");
       i.append(...TIPOS_NOVEDAD.map(x=>new Option(x,x)));
-      if(n && n.novedad && !TIPOS_NOVEDAD.includes(n.novedad))i.append(new Option(n.novedad,n.novedad));
+      if(n.novedad && !TIPOS_NOVEDAD.includes(n.novedad))i.append(new Option(n.novedad,n.novedad));
     }else if(k==="estadoUsuario"){
       i=el("select");
       i.append(...ESTADOS_USUARIO_NOV.map(x=>new Option(x,x)));
-      if(n && n.estadoUsuario && !ESTADOS_USUARIO_NOV.includes(n.estadoUsuario))i.append(new Option(n.estadoUsuario,n.estadoUsuario));
+      if(n.estadoUsuario && !ESTADOS_USUARIO_NOV.includes(n.estadoUsuario))i.append(new Option(n.estadoUsuario,n.estadoUsuario));
     }else if(k==="actaFirmada"){
       i=el("select");
       i.append(new Option("SI","SI"),new Option("NO","NO"),new Option("N/A","N/A"));
@@ -788,36 +924,89 @@ function abrirModalNovedad(n){
       i=el("input");
     }
     i.name=k;
-    if(k==="serial"||k==="novedad")i.required=true;
-
-    const def=k==="estado"?"ABIERTO":k==="novedad"?"Garantía de fábrica":k==="estadoUsuario"?"Activo":k==="actaFirmada"?"NO":k==="fechaReporte"?hoy():"";
-    i.value=n?(n[k]||def):def;
+    i.value=n[k]||"";
     l.append(i);
-    return l;
-  }));
+    nodos.push(l);
+  });
 
+  $("camposNovedad").replaceChildren(...nodos);
+  actualizarReglasCamposNovedad();
   $("modalNovedad").showModal();
 }
 
 $("btnNuevaNovedad").onclick=()=>abrirModalNovedad();
 $("btnCancelarNov").onclick=()=>$("modalNovedad").close();
-$("btnBuscarEqNov").onclick=consultarEquipoParaNovedad;
-$("busqEquipoNov").onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();consultarEquipoParaNovedad()}};
+$("btnBuscarPlacaNov").onclick=buscarPorPlacaParaCrear;
+$("inpPlacaCrearNov").oninput=()=>{
+  const q=plano($("inpPlacaCrearNov").value);
+  if(q && db.equipos.some(e=>plano(e.activo)===q))buscarPorPlacaParaCrear();
+};
+$("inpPlacaCrearNov").onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();buscarPorPlacaParaCrear()}};
 
 $("formaNovedad").onsubmit=ev=>{
   ev.preventDefault();
-  const f=new FormData($("formaNovedad"));
-  const obj=Object.fromEntries(CAMPOS_NOVEDAD.map(([k])=>[k,String(f.get(k)||"").trim()]));
-  if(!obj.serial)return alert("El Serial del equipo es obligatorio.");
 
-  if(editandoNov){
-    Object.assign(editandoNov,obj);
-    cambio(obj.serial,`Novedad actualizada (${obj.novedad} - Estado: ${obj.estado}${obj.ticketColtanques?` - Ticket: ${obj.ticketColtanques}`:""})`);
-  }else{
-    obj.id=genId();
-    db.novedades.unshift(obj);
-    cambio(obj.serial,`Novedad registrada: ${obj.novedad} (Estado: ${obj.estado}${obj.ticketColtanques?` - Ticket: ${obj.ticketColtanques}`:""})`);
+  // Guardado en modo Creación (Estado inicial obligatorio: ABIERTO)
+  if(!editandoNov){
+    if(!equipoEncontradoCrearNov){
+      buscarPorPlacaParaCrear();
+      if(!equipoEncontradoCrearNov)return alert("Debes ingresar una Placa válida del inventario para crear la novedad.");
+    }
+    const eq=equipoEncontradoCrearNov;
+    const nuevoReg={
+      id:genId(),
+      placa:eq.activo||"",
+      serial:eq.serial||"",
+      modelo:`${eq.marca||""} ${eq.modelo||""}`.trim(),
+      ticketColtanques:"",
+      estadoUsuario:eq.usuario?"Activo":"Sin asignar",
+      novedad:"Garantía de fábrica",
+      observacion:"",
+      notaPendiente:"",
+      numeroParte:eq.producto||"",
+      nombreParte:"",
+      casoLenovo:"",
+      fechaReporte:hoy(),
+      usuario:eq.usuario||"",
+      area:eq.area||"",
+      actaFirmada:eq.acta||"NO",
+      estado:"ABIERTO",
+      solucion:""
+    };
+    db.novedades.unshift(nuevoReg);
+    cambio(nuevoReg.serial,`Novedad creada en estado ABIERTO (Placa: ${nuevoReg.placa})`);
+    db.cambios=true;
+    guardar();
+    $("modalNovedad").close();
+    pintar();
+    return;
   }
+
+  // Guardado en modo Edición (según estado seleccionado; no modifica db.equipos)
+  const f=new FormData($("formaNovedad"));
+  const est=String(f.get("estado")||"ABIERTO").trim();
+  const notaPend=String(f.get("notaPendiente")||"").trim();
+  const sol=String(f.get("solucion")||"").trim();
+
+  if(ESTADOS_PENDIENTE_NOV.includes(est) && !notaPend){
+    return alert(`Debes escribir la nota explicando por qué el caso está en estado ${est}.`);
+  }
+  if(est==="SOLUCIONADO" && !sol){
+    return alert("Debes registrar en Solución las anotaciones de lo que se hizo.");
+  }
+
+  const actualizado={...editandoNov};
+  CAMPOS_NOVEDAD.forEach(([k])=>{
+    actualizado[k]=String(f.get(k)||"").trim();
+  });
+  actualizado.estado=est;
+  actualizado.notaPendiente=ESTADOS_PENDIENTE_NOV.includes(est)?notaPend:(editandoNov.notaPendiente||"");
+  if(ESTADOS_PENDIENTE_NOV.includes(est) && !actualizado.observacion){
+    actualizado.observacion=notaPend;
+  }
+
+  Object.assign(editandoNov,actualizado);
+  cambio(editandoNov.serial,`Novedad actualizada a estado ${editandoNov.estado}${editandoNov.ticketColtanques?` (Ticket: ${editandoNov.ticketColtanques})`:""}`);
   db.cambios=true;
   guardar();
   $("modalNovedad").close();
@@ -836,8 +1025,8 @@ $("btnEliminarNov").onclick=()=>{
 };
 
 const matrizNovedades=lista=>[
-  CAMPOS_NOVEDAD.map(([,t])=>t),
-  ...lista.map(n=>CAMPOS_NOVEDAD.map(([k])=>n[k]||""))
+  [...CAMPOS_NOVEDAD.map(([,t])=>t),"Nota Pendiente"],
+  ...lista.map(n=>[...CAMPOS_NOVEDAD.map(([k])=>n[k]||""),n.notaPendiente||""])
 ];
 $("csvNov").onclick=()=>bajar(`novedades_garantias_${hoy()}.csv`,aCsv(matrizNovedades(novedadesFiltradas())),"text/csv");
 $("xlsxNov").onclick=()=>bajar(`novedades_garantias_${hoy()}.xlsx`,libro(matrizNovedades(novedadesFiltradas())),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -922,14 +1111,14 @@ const COLS_DETALLE=[
 const COLS_GRAFICO={
   "Por estado":["activo","serial","usuario","estado"],
   "Actas":["activo","serial","usuario","acta"],
-  "Adiciones de Hardware":["serial","activo","marca","modelo","_ram","_disco","_hw"],
-  "Por Tipo de equipo":["serial","activo","usuario","tipo","marca","modelo"],
-  "Por Ubicación o Sede":["serial","activo","usuario","sede","area"],
-  "Por Area":["serial","activo","usuario","area","cargo"],
-  "Por Marca":["serial","activo","usuario","marca","modelo"],
-  "Por Modelo del equipo":["serial","activo","usuario","marca","modelo"]
+  "Adiciones de Hardware":["activo","serial","marca","modelo","_ram","_disco","_hw"],
+  "Por Tipo de equipo":["activo","serial","usuario","tipo"],
+  "Por Ubicación o Sede":["activo","serial","usuario","sede"],
+  "Por Area":["activo","serial","usuario","area"],
+  "Por Marca":["activo","serial","usuario","marca"],
+  "Por Modelo del equipo":["activo","serial","usuario","modelo"]
 };
-const COLS_POR_DEFECTO=["serial","activo","usuario","estado"];
+const COLS_POR_DEFECTO=["activo","serial","usuario","estado"];
 
 function extraerValorDetalle(eq,key){
   if(key==="_ram")return textoRamCompleto(eq);
@@ -947,7 +1136,10 @@ function columnasVisibles(){
 
 function pintarTablaDetalle(){
   const v=vistaGraficoActual,cols=columnasVisibles();
-  $("cabDetalleGraf").replaceChildren(...cols.map(c=>el("th",c.label)),el("th","Acción"));
+  const headers=cols.map(c=>el("th",c.label));
+  if(!v.soloLectura)headers.push(el("th","Acción"));
+  $("cabDetalleGraf").replaceChildren(...headers);
+
   $("cuerpoDetalleGraf").replaceChildren(...v.equipos.map(eq=>{
     const tr=el("tr");
     cols.forEach(c=>{
@@ -967,10 +1159,12 @@ function pintarTablaDetalle(){
       }
       tr.append(td);
     });
-    const tdAcc=el("td"),btnEdit=el("button","Ver / Editar","link");
-    btnEdit.onclick=()=>abrir(eq);
-    tdAcc.append(btnEdit);
-    tr.append(tdAcc);
+    if(!v.soloLectura){
+      const tdAcc=el("td"),btnEdit=el("button","Ver / Editar","link");
+      btnEdit.onclick=()=>abrir(eq);
+      tdAcc.append(btnEdit);
+      tr.append(tdAcc);
+    }
     return tr;
   }));
 }
@@ -1000,11 +1194,11 @@ function restablecerDetalle(){
   pintarFiltrosDetalle();pintarTablaDetalle();
 }
 
-function abrirDetalleGrafico(tipoGrafico,etiquetaGrupo,equiposGrupo){
+function abrirDetalleGrafico(tipoGrafico,etiquetaGrupo,equiposGrupo,soloLectura=false){
   $("tituloDetalleGraf").textContent=`${tipoGrafico}: ${etiquetaGrupo}`;
   $("subDetalleGraf").textContent=`${equiposGrupo.length} ${equiposGrupo.length===1?"equipo encontrado":"equipos encontrados"}`;
   const porDefecto=COLS_GRAFICO[tipoGrafico]||COLS_POR_DEFECTO;
-  vistaGraficoActual={equipos:equiposGrupo,porDefecto,visibles:[...porDefecto]};
+  vistaGraficoActual={equipos:equiposGrupo,porDefecto,visibles:[...porDefecto],soloLectura};
   $("panelFiltrosGraf").hidden=true;
   pintarFiltrosDetalle();
   pintarTablaDetalle();
@@ -1062,7 +1256,7 @@ function graficos(){
     const todos=[...new Set([...datos,...(sinDato&&sinDato[0]!=="Sin adiciones"?[sinDato]:[])].flatMap(x=>x[1]))];
     const h=el("h3",undefined,"ver"),boton=el("small",`Ver todo (${todos.length})`);
     h.append(el("span",titulo),boton);h.tabIndex=0;
-    h.onclick=()=>abrirDetalleGrafico(titulo,"Todos",todos);
+    h.onclick=()=>abrirDetalleGrafico(titulo,"Todos",todos,true);
     h.onkeydown=ev=>{if(ev.key==="Enter")h.click()};
     c.append(h);
     if(!datos.length)c.append(el("div",titulo==="Adiciones de Hardware"?"Ningún equipo tiene adiciones registradas.":titulo==="Actas"?"No hay equipos instalados.":"Aún no hay información en este campo.","sin-info"));
@@ -1070,7 +1264,7 @@ function graficos(){
     datos.forEach(([k,eqs])=>{
       const fila=el("div",undefined,"fila");
       fila.title=`Clic para ver los ${eqs.length} equipos de "${k}"`;
-      fila.onclick=()=>abrirDetalleGrafico(titulo,k,eqs);
+      fila.onclick=()=>abrirDetalleGrafico(titulo,k,eqs,false);
       const nom=el("span",k),p=el("div",undefined,"pista"),i=el("i");
       i.style.width=(eqs.length/max*100)+"%";
       if(titulo==="Adiciones de Hardware" && k!=="Sin adiciones")i.style.background="#1e7b34";
@@ -1082,7 +1276,7 @@ function graficos(){
     if(sinDato){
       const [k,eqs]=sinDato,n=eqs.length;
       const nota=el("button",`${n} ${n===1?"equipo":"equipos"} ${k.toLowerCase()} · ver`,"nota-sin");
-      nota.type="button";nota.onclick=()=>abrirDetalleGrafico(titulo,k,eqs);
+      nota.type="button";nota.onclick=()=>abrirDetalleGrafico(titulo,k,eqs,false);
       c.append(nota);
     }
     return c;
