@@ -30,6 +30,8 @@ th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #e4e7eb}th{font-
 .btn-mini.ok{background:#dcf5e0;color:#1e7b34;border-color:#86efac}
 .btn-mini.ver-ico{color:#1d4ed8;border-color:#bfdbfe;background:#eff6ff}
 .btn-mini.ver-ico:hover{background:#dbeafe}
+.btn-mini.del-ico{color:#b42318;border-color:#fecaca;background:#fef2f2}
+.btn-mini.del-ico:hover{background:#fee2e2}
 .acciones-fila{display:flex;gap:8px;align-items:center;white-space:nowrap}
 .vacio{padding:34px;text-align:center;color:#616e7c}
 .graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
@@ -45,8 +47,8 @@ dialog.grande{width:min(1180px,96vw)}
 .campos label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#616e7c;font-weight:600}.campos .ancho{grid-column:1/-1}
 .grupo-unidad{display:flex;gap:6px}.grupo-unidad input{flex:1;min-width:0}.grupo-unidad select{width:76px;padding:9px 6px}
 .acciones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
-details.bloque-extra{border:1px solid #cbd2d9;border-radius:8px;padding:10px 14px;margin-top:10px;background:#f8fafc}
-details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor:pointer;user-select:none}
+details.bloque-extra,.caja-partes-nov{border:1px solid #cbd2d9;border-radius:8px;padding:10px 14px;margin-top:10px;background:#f8fafc}
+details.bloque-extra summary,.caja-partes-nov-tit{font-weight:700;font-size:13px;color:#1f2933;cursor:pointer;user-select:none}
 .extra-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .extra-form select,.extra-form input{padding:7px 9px;font-size:13px}
 .lista-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -88,6 +90,16 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 .tag-hover{position:relative;cursor:help}
 .tag-hover::after{content:attr(data-nota);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:#1f2933;color:#fff;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:400;white-space:normal;width:max-content;max-width:280px;box-shadow:0 10px 25px #0004;opacity:0;pointer-events:none;transition:opacity .15s;z-index:30;line-height:1.4;text-align:left}
 .tag-hover:hover::after{opacity:1}
+
+/* Plantillas Escalado ORBE */
+.box-plantillas-orbe{background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:12px 14px;margin-top:12px}
+.box-plantillas-orbe-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.box-plantillas-orbe-cab b{color:#1e3a8a;font-size:13px}
+.plantilla-preview{background:#fff;border:1px solid #cbd2d9;border-radius:8px;padding:12px;margin-top:10px}
+.plantilla-preview textarea{width:100%;font-family:"Segoe UI",system-ui,sans-serif;font-size:13px;line-height:1.45;resize:vertical}
+.hurto-extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.hurto-extras label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#475569;font-weight:600}
+.hurto-extras input{padding:6px 8px;font-size:12px}
 
 /* Login y controles de sesión / modo */
 .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#1f2933}
@@ -297,6 +309,22 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 </main>
 </div>
 
+<!-- Modal Editar Nombre / Correo de Usuario -->
+<dialog id="modalEditarUsuario" class="chico">
+  <form id="formEditarUsuario">
+    <h3 style="margin:0">Editar datos del usuario</h3>
+    <p style="color:#616e7c;font-size:13px;margin:6px 0 12px">Corrige el nombre o el correo electr&oacute;nico del colaborador:</p>
+    <div class="campos" style="grid-template-columns:1fr">
+      <label>Nombre completo *<input type="text" id="editUsrNombre" required></label>
+      <label>Correo electr&oacute;nico *<input type="email" id="editUsrCorreo" required></label>
+    </div>
+    <div class="acciones">
+      <button type="button" class="sec" id="cancelarEditUsuario">Cancelar</button>
+      <button type="submit">Guardar cambios</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="modalGeneral" class="chico">
   <h3 style="margin:0">Inventario general</h3>
   <p style="color:#616e7c;font-size:13px">¿En qué formato quieres descargarlo?</p>
@@ -348,8 +376,45 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
       <div id="previewEquipoNov" class="resumen-eq-nov" hidden></div>
     </div>
 
-    <!-- Paso 2 (Edición): Campos dinámicos según estado (no afectan el inventario) -->
+    <!-- Paso 2 (Edición): Campos dinámicos según estado -->
     <div class="campos" id="camposNovedad"></div>
+
+    <!-- Múltiples partes cambiadas en la novedad -->
+    <div id="cajaPartesNov" class="caja-partes-nov" hidden>
+      <div class="caja-partes-nov-tit" id="titPartesNov">Partes / Componentes afectados o cambiados (0)</div>
+      <div class="extra-form" id="formAddParteNov">
+        <input type="text" id="inpNombreParteNov" placeholder="Nombre de Parte (ej: Carcasa superior / Teclado)" style="flex:1;min-width:200px">
+        <input type="text" id="inpNumeroParteNov" placeholder="Número de Parte (ej: 5CB0Z69244)" style="width:200px">
+        <button type="button" class="btn-mini" id="btnAddParteNov">+ Agregar parte</button>
+      </div>
+      <div class="lista-chips" id="listaPartesNov"></div>
+    </div>
+
+    <!-- Plantillas de correo cuando el estado es ESCALADO ORBE -->
+    <div id="boxPlantillasOrbe" class="box-plantillas-orbe" hidden>
+      <div class="box-plantillas-orbe-cab">
+        <b>Plantillas de correo para Escalado ORBE:</b>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn-mini ver-ico" id="btnPlantillaDano">DA&Ntilde;O INDUCIDO</button>
+          <button type="button" class="btn-mini ver-ico" id="btnPlantillaHurto">HURTO</button>
+        </div>
+      </div>
+
+      <div id="previewPlantillaOrbe" class="plantilla-preview" hidden>
+        <div id="camposExtraHurto" class="hurto-extras" hidden>
+          <label>Hora del evento<input type="text" id="hurtoHora" placeholder="Ej: 7:30"></label>
+          <label>Direcci&oacute;n / Lugar<input type="text" id="hurtoDireccion" placeholder="Ej: Vía alterna interna..."></label>
+          <label>Celular usuario<input type="text" id="hurtoCelular" placeholder="Ej: 3153290470"></label>
+          <label>Correo usuario<input type="email" id="hurtoCorreo" placeholder="usuario@coltanques.com.co"></label>
+          <label>Documento con relato<input type="text" id="hurtoDoc" value="Denuncia"></label>
+        </div>
+        <textarea id="txtPlantillaOrbe" rows="13"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+          <button type="button" class="sec btn-mini" id="btnCerrarPlantillaOrbe">Ocultar plantilla</button>
+          <button type="button" class="btn-mini" id="btnCopiarPlantillaOrbe">Copiar plantilla</button>
+        </div>
+      </div>
+    </div>
 
     <div class="acciones">
       <button type="button" class="peligro" id="btnEliminarNov" style="margin-right:auto" hidden>Eliminar</button>
@@ -483,7 +548,6 @@ details.bloque-extra summary{font-weight:700;font-size:13px;color:#1f2933;cursor
 <script>
 // =========================================================================
 // CONFIGURACIÓN DE CONEXIÓN A SUPABASE (Se completará en el siguiente paso)
-// Mientras estén vacíos, la app funciona en modo local de pruebas.
 // =========================================================================
 const SUPABASE_URL = "";
 const SUPABASE_ANON_KEY = "";
@@ -517,7 +581,6 @@ const AREAS=["ADMINISTRACION","ALMACENAMIENTO Y DISTRIBUCION","BODEGA","COLCONST
 const CON_ACTA=["INSTALADO","INSTALADO PRESTAMO"];
 const CAMPOS_BACKUP=["marca","modelo","producto","serial","activo","mac","productocargador","sncargador","ram","disco"];
 
-// Campos fijos de hardware / activos que un Técnico nunca puede modificar
 const CAMPOS_FIJOS_EQUIPO=new Set(["serial","activo","mac","marca","modelo","tipo","producto","productocargador","sncargador"]);
 const CAMPOS_BLOQUEADOS_ADMIN=new Set(["serial","activo","mac","marca","modelo","tipo"]);
 
@@ -573,11 +636,11 @@ const CLAVE="inventario-equipos-v2", CLAVE_SESION="inventario-sesion-v1", NOMBRE
 
 let db={equipos:[],historial:[],novedades:[],usuarios:[],respaldo:null,cambios:false}, filtroEstado=null, orden="serial", asc=true, editando=null, puedeGuardar=true;
 let flujoPendiente=null, datosObsPendientes=null, seleccionadosHist=new Set();
-let tempAccesorios=[], tempHardware=[], vistaGraficoActual=null;
+let tempAccesorios=[], tempHardware=[], tempPartesNov=[], vistaGraficoActual=null;
 let grupoExtra="BACKUP", grupoNuevo="INVENTARIO";
-let editandoNov=null, filtroEstadoNov=null, equipoEncontradoCrearNov=null;
+let editandoNov=null, filtroEstadoNov=null, equipoEncontradoCrearNov=null, plantillaOrbeActiva=null;
+let editandoUsuarioObj=null;
 
-// Estado de Sesión y Modo Vista / Edición
 let sesionActual=null;
 let modoEdicion=false;
 
@@ -605,6 +668,11 @@ const inventario=()=>db.equipos.filter(e=>grupoDe(e)==="INVENTARIO");
 function migrar(){
   db.areas=Array.isArray(db.areas)?db.areas:[];
   db.novedades=Array.isArray(db.novedades)?db.novedades:[];
+  db.novedades.forEach(n=>{
+    if(!Array.isArray(n.partes)){
+      n.partes=(n.nombreParte||n.numeroParte)?[{nombre:n.nombreParte||"",numero:n.numeroParte||""}]:[];
+    }
+  });
   db.usuarios=Array.isArray(db.usuarios)?db.usuarios:[];
   if(!db.usuarios.length){
     db.usuarios=[
@@ -627,6 +695,11 @@ function el(t,texto,clase){const e=document.createElement(t);if(texto!==undefine
 const plano=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const hoy=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const ahoraLocal=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+function formatoFechaCorta(isoDate){
+  if(!isoDate || !isoDate.includes("-"))return isoDate||"";
+  const [a,m,d]=isoDate.split("-");
+  return `${d}/${m}/${a}`;
+}
 function formatoFechaHora(iso){
   if(!iso)return "Sin fecha";
   const [f,h]=iso.split("T");
@@ -634,6 +707,11 @@ function formatoFechaHora(iso){
   return `${d}/${m}/${a} ${h||""}`.trim();
 }
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const ICONO_COPIAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+const ICONO_OJO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICONO_LAPIZ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>';
+const ICONO_CANECA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>';
 
 // ---------- Autenticación y Control de Permisos ----------
 function aplicarPermisosUI(){
@@ -654,7 +732,6 @@ function aplicarPermisosUI(){
     btnModo.textContent=modoEdicion?"Modo Edición: ACTIVO":"Modo Vista (Solo lectura)";
   }
 
-  // Solo Admin en Modo Edición puede agregar equipos nuevos o importar/restaurar
   const puedeCrearEquipos=esAdmin() && modoEdicion;
   $("nuevo").hidden=!puedeCrearEquipos;
   $("nuevoExtra").hidden=!puedeCrearEquipos;
@@ -664,17 +741,14 @@ function aplicarPermisosUI(){
   $("ejemplo").hidden=!puedeCrearEquipos;
   $("vaciar").hidden=!puedeCrearEquipos;
 
-  // Admin o Técnico en Modo Edición pueden registrar novedades
   $("btnNuevaNovedad").hidden=!puedeEditarAlgo();
 
-  // Solo Admin en Modo Edición puede eliminar registros del historial
   const puedeBorrarHist=esAdmin() && modoEdicion;
   $("borrarSelHist").hidden=!puedeBorrarHist;
   $("vaciarHist").hidden=!puedeBorrarHist;
   $("thChkHist").hidden=!puedeBorrarHist;
   $("thAccHist").hidden=!puedeBorrarHist;
 
-  // Pestaña Usuarios solo visible para Admin
   $("tabUsuarios").hidden=!esAdmin();
   if(!esAdmin() && !$("usuarios").hidden)ver("inventario");
 }
@@ -706,7 +780,7 @@ $("formLogin").onsubmit=ev=>{
   }
 
   sesionActual={id:usr.id,nombre:usr.nombre,correo:usr.correo,rol:usr.rol};
-  modoEdicion=false; // Inicia siempre en Modo Vista por seguridad
+  modoEdicion=false;
   try{sessionStorage.setItem(CLAVE_SESION,JSON.stringify(sesionActual))}catch(e){}
   iniciarApp();
 };
@@ -728,11 +802,50 @@ function iniciarApp(){
 }
 
 // ---------- Gestión de Usuarios (Admin) ----------
+function abrirEditarUsuario(u){
+  if(!esAdmin() || !modoEdicion)return;
+  editandoUsuarioObj=u;
+  $("editUsrNombre").value=u.nombre||"";
+  $("editUsrCorreo").value=u.correo||"";
+  $("modalEditarUsuario").showModal();
+}
+
+$("cancelarEditUsuario").onclick=()=>{editandoUsuarioObj=null;$("modalEditarUsuario").close()};
+$("formEditarUsuario").onsubmit=ev=>{
+  ev.preventDefault();
+  if(!editandoUsuarioObj || !esAdmin() || !modoEdicion)return;
+  const nuevoNombre=$("editUsrNombre").value.trim();
+  const nuevoCorreo=plano($("editUsrCorreo").value);
+  if(!nuevoNombre || !nuevoCorreo)return;
+
+  if(db.usuarios.some(x=>x!==editandoUsuarioObj && plano(x.correo)===nuevoCorreo)){
+    return alert("Ya existe otro usuario registrado con ese correo electrónico.");
+  }
+
+  const antNombre=editandoUsuarioObj.nombre;
+  const antCorreo=editandoUsuarioObj.correo;
+  editandoUsuarioObj.nombre=nuevoNombre;
+  editandoUsuarioObj.correo=nuevoCorreo;
+
+  if(sesionActual && sesionActual.id===editandoUsuarioObj.id){
+    sesionActual.nombre=nuevoNombre;
+    sesionActual.correo=nuevoCorreo;
+    try{sessionStorage.setItem(CLAVE_SESION,JSON.stringify(sesionActual))}catch(e){}
+    aplicarPermisosUI();
+  }
+
+  cambio("USUARIOS",`Editó usuario: "${antNombre}" (${antCorreo}) → "${nuevoNombre}" (${nuevoCorreo})`);
+  guardar();
+  editandoUsuarioObj=null;
+  $("modalEditarUsuario").close();
+  pintarUsuarios();
+};
+
 function pintarUsuarios(){
   if(!esAdmin())return;
   $("cuerpoUsuarios").replaceChildren(...db.usuarios.map(u=>{
     const tr=el("tr");
-    const esYo=sesionActual && sesionActual.correo===u.correo;
+    const esYo=sesionActual && (sesionActual.id===u.id || sesionActual.correo===u.correo);
 
     const tdRol=el("td");
     const selRol=el("select");
@@ -754,25 +867,38 @@ function pintarUsuarios(){
     tdEst.append(tag);
 
     const tdAcc=el("td"),wrap=el("div",undefined,"acciones-fila");
-    if(!esYo && modoEdicion){
-      const btnEst=el("button",activo?"Desactivar":"Activar","btn-mini");
-      btnEst.type="button";
-      btnEst.onclick=()=>{
-        u.activo=!activo;
-        cambio("USUARIOS",`${u.activo?"Activó":"Desactivó"} usuario ${u.correo}`);
-        guardar();pintarUsuarios();
-      };
-      const btnDel=el("button","Eliminar","link-del");
-      btnDel.type="button";
-      btnDel.onclick=()=>{
-        if(!confirm(`¿Eliminar el usuario ${u.correo}?`))return;
-        db.usuarios=db.usuarios.filter(x=>x!==u);
-        cambio("USUARIOS",`Eliminó usuario ${u.correo}`);
-        guardar();pintarUsuarios();
-      };
-      wrap.append(btnEst,btnDel);
+    if(modoEdicion){
+      const btnEdit=el("button",undefined,"btn-mini btn-ico ver-ico");
+      btnEdit.type="button";btnEdit.innerHTML=ICONO_LAPIZ;
+      btnEdit.title="Editar nombre o correo del usuario";
+      btnEdit.setAttribute("aria-label","Editar usuario");
+      btnEdit.onclick=()=>abrirEditarUsuario(u);
+      wrap.append(btnEdit);
+
+      if(!esYo){
+        const btnEst=el("button",activo?"Desactivar":"Activar","btn-mini");
+        btnEst.type="button";
+        btnEst.onclick=()=>{
+          u.activo=!activo;
+          cambio("USUARIOS",`${u.activo?"Activó":"Desactivó"} usuario ${u.correo}`);
+          guardar();pintarUsuarios();
+        };
+        const btnDel=el("button",undefined,"btn-mini btn-ico del-ico");
+        btnDel.type="button";btnDel.innerHTML=ICONO_CANECA;
+        btnDel.title="Eliminar usuario";
+        btnDel.setAttribute("aria-label","Eliminar usuario");
+        btnDel.onclick=()=>{
+          if(!confirm(`¿Eliminar el usuario ${u.correo}?`))return;
+          db.usuarios=db.usuarios.filter(x=>x!==u);
+          cambio("USUARIOS",`Eliminó usuario ${u.correo}`);
+          guardar();pintarUsuarios();
+        };
+        wrap.append(btnEst,btnDel);
+      }else{
+        wrap.append(el("small","Sesión actual"));
+      }
     }else{
-      wrap.append(el("small",esYo?"Sesión actual":"Activa Modo Edición"));
+      wrap.append(el("small","Activa Modo Edición"));
     }
     tdAcc.append(wrap);
 
@@ -923,9 +1049,6 @@ function pintar(){
   pintarUsuarios();
 }
 
-const ICONO_COPIAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
-const ICONO_OJO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-
 function filaEquipo(e,columnas){
   const tr=el("tr");
   columnas.forEach(k=>{const td=el("td");
@@ -974,13 +1097,27 @@ function liberar(e){
   guardar();pintar();
 }
 
-// ---------- Novedades y Garantías ----------
+// ---------- Novedades y Garantías (Múltiples partes + Plantillas Escalado ORBE) ----------
+function resumenPartesNov(n){
+  const partes=Array.isArray(n.partes)&&n.partes.length
+    ?n.partes
+    :(n.nombreParte||n.numeroParte)?[{nombre:n.nombreParte||"",numero:n.numeroParte||""}]:[];
+  return {
+    nombres:partes.map(p=>p.nombre).filter(Boolean).join(" / "),
+    numeros:partes.map(p=>p.numero).filter(Boolean).join(" / "),
+    lista:partes
+  };
+}
+
 function novedadesFiltradas(){
   const q=plano($("buscarNov").value).split(/\s+/).filter(Boolean);
   const tipo=$("fNovTipo").value;
-  return db.novedades.filter(n=>(!filtroEstadoNov||n.estado===filtroEstadoNov)
-    &&(!tipo||n.novedad===tipo)
-    &&q.every(p=>CAMPOS_NOVEDAD.some(([k])=>plano(n[k]).includes(p))||plano(n.notaPendiente).includes(p)));
+  return db.novedades.filter(n=>{
+    const rp=resumenPartesNov(n);
+    return (!filtroEstadoNov||n.estado===filtroEstadoNov)
+      &&(!tipo||n.novedad===tipo)
+      &&q.every(p=>CAMPOS_NOVEDAD.some(([k])=>plano(n[k]).includes(p))||plano(n.notaPendiente).includes(p)||plano(rp.nombres).includes(p)||plano(rp.numeros).includes(p));
+  });
 }
 
 function pintarNovedades(){
@@ -1005,6 +1142,7 @@ function pintarNovedades(){
     const notaHover=(n.notaPendiente||n.observacion||"").trim();
     const esPendiente=ESTADOS_PENDIENTE_NOV.includes(n.estado);
     if(esPendiente && notaHover)tr.title=`Nota (${n.estado}): ${notaHover}`;
+    const rp=resumenPartesNov(n);
 
     const tdAcc=el("td"),wrap=el("div",undefined,"acciones-fila");
     const btnEdit=el("button",undefined,"btn-mini btn-ico ver-ico");
@@ -1014,7 +1152,11 @@ function pintarNovedades(){
     btnEdit.onclick=()=>abrirModalNovedad(n);
     const btnCopiar=el("button",undefined,"btn-mini btn-ico");
     btnCopiar.type="button";btnCopiar.innerHTML=ICONO_COPIAR;btnCopiar.title="Copiar novedad (horizontal)";btnCopiar.setAttribute("aria-label","Copiar novedad");
-    btnCopiar.onclick=()=>copiarFilaHorizontal(CAMPOS_NOVEDAD.map(([k])=>n[k]||"-"),btnCopiar);
+    btnCopiar.onclick=()=>copiarFilaHorizontal(CAMPOS_NOVEDAD.map(([k])=>{
+      if(k==="nombreParte")return rp.nombres||"-";
+      if(k==="numeroParte")return rp.numeros||"-";
+      return n[k]||"-";
+    }),btnCopiar);
     wrap.append(btnEdit,btnCopiar);
     tdAcc.append(wrap);
     tr.append(tdAcc);
@@ -1041,6 +1183,10 @@ function pintarNovedades(){
         }else{
           td.textContent=val;
         }
+      }else if(k==="nombreParte"){
+        td.textContent=rp.nombres||"-";
+      }else if(k==="numeroParte"){
+        td.textContent=rp.numeros||"-";
       }else if(k==="observacion"){
         const valObs=n.observacion||n.notaPendiente||"-";
         td.textContent=valObs;
@@ -1062,6 +1208,176 @@ function pintarNovedades(){
   $("vacioNov").textContent=db.novedades.length?"Ninguna novedad coincide con los filtros aplicados.":"Aún no hay novedades o garantías registradas.";
   $("cuentaNov").textContent=`Mostrando ${lista.length} de ${db.novedades.length} novedades registradas.`;
 }
+
+function pintarPartesNov(){
+  const editable=puedeEditarAlgo();
+  $("titPartesNov").textContent=`Partes / Componentes afectados o cambiados (${tempPartesNov.length})`;
+  $("formAddParteNov").hidden=!editable;
+  $("listaPartesNov").replaceChildren(...tempPartesNov.map((p,idx)=>{
+    const chip=el("span",undefined,"chip");
+    const txt=[p.nombre?`Nombre: ${p.nombre}`:"",p.numero?`N° Parte: ${p.numero}`:""].filter(Boolean).join(" | ");
+    chip.append(txt);
+    if(editable){
+      const b=el("button","×");
+      b.type="button";b.title="Quitar parte";
+      b.onclick=()=>{
+        tempPartesNov.splice(idx,1);
+        pintarPartesNov();
+        if(plantillaOrbeActiva)renderizarPlantillaOrbe(plantillaOrbeActiva);
+      };
+      chip.append(b);
+    }
+    return chip;
+  }));
+}
+
+$("btnAddParteNov").onclick=()=>{
+  if(!puedeEditarAlgo())return;
+  const nombre=$("inpNombreParteNov").value.trim();
+  const numero=$("inpNumeroParteNov").value.trim();
+  if(!nombre && !numero)return alert("Ingresa al menos el Nombre de Parte o el Número de Parte.");
+  tempPartesNov.push({nombre,numero});
+  $("inpNombreParteNov").value="";
+  $("inpNumeroParteNov").value="";
+  pintarPartesNov();
+  if(plantillaOrbeActiva)renderizarPlantillaOrbe(plantillaOrbeActiva);
+};
+
+// Generación de plantillas para Escalado ORBE
+function obtenerDatosFormularioNov(){
+  const f=new FormData($("formaNovedad"));
+  const getVal=name=>{
+    const elInput=$("formaNovedad").querySelector(`[name="${name}"]`);
+    return elInput?elInput.value.trim():String(f.get(name)||"").trim();
+  };
+  const placa=getVal("placa");
+  const serial=getVal("serial");
+  const eqInv=db.equipos.find(e=>(serial && plano(e.serial)===plano(serial)) || (placa && plano(e.activo)===plano(placa)));
+  return {
+    placa:placa||(eqInv?.activo||"-"),
+    serial:serial||(eqInv?.serial||"-"),
+    ticketColtanques:getVal("ticketColtanques")||"Sin ticket",
+    usuario:getVal("usuario")||(eqInv?.usuario||"Sin usuario"),
+    area:getVal("area")||(eqInv?.area||"Sin área"),
+    sede:eqInv?.sede||"Sin sede registrada",
+    actaFirmada:getVal("actaFirmada")||(eqInv?.acta||"NO"),
+    estadoUsuario:getVal("estadoUsuario")||"Activo",
+    fechaReporte:getVal("fechaReporte")||hoy(),
+    observacion:getVal("observacion")||"Pérdida total del equipo",
+    partes:tempPartesNov.length?[...tempPartesNov]:[{nombre:"-",numero:"-"}]
+  };
+}
+
+function renderizarPlantillaOrbe(tipo){
+  plantillaOrbeActiva=tipo;
+  const d=obtenerDatosFormularioNov();
+  $("previewPlantillaOrbe").hidden=false;
+
+  if(tipo==="DANO"){
+    $("camposExtraHurto").hidden=true;
+    const bloquePartes=d.partes.map(p=>`- Nombre de Parte: ${p.nombre||"-"}\n- Número de parte de servicio: ${p.numero||"-"}`).join("\n");
+    $("txtPlantillaOrbe").value=`Buen día,
+Se remite la información correspondiente al equipo que presenta un golpe en la carcasa, con el fin de realizar la validación y el trámite correspondiente.
+Número de caso: ${d.ticketColtanques}
+Nombre del usuario: ${d.usuario}
+Área: ${d.area}
+Sede: ${d.sede}
+Número de parte y descripción del componente afectado:
+${bloquePartes}
+Acta de entrega debidamente firmada: ${d.actaFirmada}
+Informe o diagnóstico de la novedad: Adjunto.
+Estado del colaborador: ${d.estadoUsuario}
+
+Agradecemos de antemano su comprensión y colaboración durante este proceso. Quedamos atentos a cualquier duda o inquietud.
+
+Cordialmente;`;
+  }else if(tipo==="HURTO"){
+    $("camposExtraHurto").hidden=false;
+    const hora=$("hurtoHora").value.trim()||"";
+    const direccion=$("hurtoDireccion").value.trim()||"";
+    const celular=$("hurtoCelular").value.trim()||"";
+    const correo=$("hurtoCorreo").value.trim()||"";
+    const doc=$("hurtoDoc").value.trim()||"Denuncia";
+    const fechaFmt=formatoFechaCorta(d.fechaReporte);
+    const obsHurto=d.observacion||"Pérdida total del equipo";
+
+    $("txtPlantillaOrbe").value=`Buen día, estimada Carolina:
+De acuerdo con lo solicitado, adjunto la denuncia realizada ante la fiscalía general de la Nación, correspondiente al intento de hurto del equipo con placa ${d.placa}, reportado por la usuaria.
+De acuerdo con lo manifestado por la usuaria en la denuncia, como consecuencia del intento de hurto se presentó una pérdida total del equipo.
+Así mismo, adjunto la tabla con los datos requeridos para realizar el trámite correspondiente a esta solicitud.
+Serial\t${d.serial}
+Proyecto\tColtanques
+Seguro Davivienda
+Novedad\tIntento de hurto
+Parte\tPérdida total del equipo
+Observación\t${obsHurto}
+Fecha\t${fechaFmt}
+Hora\t${hora}
+Dirección\t${direccion}
+Nombre\t${d.usuario}
+Celular\t${celular}
+Correo\t${correo}
+Documento con relato\t${doc}
+
+Agradezco enormemente su apoyo y gestión con esta solicitud. Quedo atento a cualquier duda, inquietud o información adicional que pueda requerirse.
+
+Cordialmente;`;
+  }
+}
+
+$("btnPlantillaDano").onclick=()=>renderizarPlantillaOrbe("DANO");
+$("btnPlantillaHurto").onclick=()=>renderizarPlantillaOrbe("HURTO");
+$("btnCerrarPlantillaOrbe").onclick=()=>{plantillaOrbeActiva=null;$("previewPlantillaOrbe").hidden=true};
+["hurtoHora","hurtoDireccion","hurtoCelular","hurtoCorreo","hurtoDoc"].forEach(id=>{
+  $(id).addEventListener("input",()=>{if(plantillaOrbeActiva==="HURTO")renderizarPlantillaOrbe("HURTO")});
+});
+
+$("btnCopiarPlantillaOrbe").onclick=()=>{
+  const texto=$("txtPlantillaOrbe").value;
+  if(plantillaOrbeActiva==="HURTO"){
+    const d=obtenerDatosFormularioNov();
+    const hora=$("hurtoHora").value.trim()||"";
+    const direccion=$("hurtoDireccion").value.trim()||"";
+    const celular=$("hurtoCelular").value.trim()||"";
+    const correo=$("hurtoCorreo").value.trim()||"";
+    const doc=$("hurtoDoc").value.trim()||"Denuncia";
+    const fechaFmt=formatoFechaCorta(d.fechaReporte);
+    const obsHurto=d.observacion||"Pérdida total del equipo";
+
+    const filasTabla=[
+      ["Serial",d.serial],
+      ["Proyecto","Coltanques"],
+      ["Seguro Davivienda",""],
+      ["Novedad","Intento de hurto"],
+      ["Parte","Pérdida total del equipo"],
+      ["Observación",obsHurto],
+      ["Fecha",fechaFmt],
+      ["Hora",hora],
+      ["Dirección",direccion],
+      ["Nombre",d.usuario],
+      ["Celular",celular],
+      ["Correo",correo],
+      ["Documento con relato",doc]
+    ];
+    const tablaHtml=`<table style="border-collapse:collapse;margin:10px 0;font-family:Segoe UI,sans-serif;font-size:13px">`
+      +filasTabla.map(([k,v])=>`<tr><td style="border:1px solid #cbd2d9;padding:5px 10px;font-weight:600;background:#f8fafc">${escHtml(k)}</td><td style="border:1px solid #cbd2d9;padding:5px 10px">${escHtml(v)}</td></tr>`).join("")
+      +`</table>`;
+
+    const html=`<div style="font-family:Segoe UI,sans-serif;font-size:13px;line-height:1.5">
+      <p>Buen d&iacute;a, estimada Carolina:</p>
+      <p>De acuerdo con lo solicitado, adjunto la denuncia realizada ante la fiscal&iacute;a general de la Naci&oacute;n, correspondiente al intento de hurto del equipo con placa <b>${escHtml(d.placa)}</b>, reportado por la usuaria.<br>
+      De acuerdo con lo manifestado por la usuaria en la denuncia, como consecuencia del intento de hurto se present&oacute; una p&eacute;rdida total del equipo.<br>
+      As&iacute; mismo, adjunto la tabla con los datos requeridos para realizar el tr&aacute;mite correspondiente a esta solicitud.</p>
+      ${tablaHtml}
+      <p>Agradezco enormemente su apoyo y gesti&oacute;n con esta solicitud. Quedo atento a cualquier duda, inquietud o informaci&oacute;n adicional que pueda requerirse.</p>
+      <p>Cordialmente;</p>
+    </div>`;
+    copiarHtmlYTexto(html,texto,$("btnCopiarPlantillaOrbe"));
+  }else{
+    const html=`<div style="font-family:Segoe UI,sans-serif;font-size:13px;line-height:1.5;white-space:pre-line">${escHtml(texto)}</div>`;
+    copiarHtmlYTexto(html,texto,$("btnCopiarPlantillaOrbe"));
+  }
+};
 
 function poblarDatalistPlacasNov(){
   const dl=$("dlPlacasNov");
@@ -1101,6 +1417,7 @@ function buscarPorPlacaParaCrear(){
     ["Modelo",`${eq.marca||""} ${eq.modelo||""}`.trim()||"-"],
     ["Número de Parte",eq.producto||"-"],
     ["Usuario",eq.usuario||"Sin usuario"],
+    ["Sede",eq.sede||"Sin sede"],
     ["Área",eq.area||"Sin área"],
     ["Acta Firmada",eq.acta||"NO"],
     ["Estado en Inventario",eq.estado||"-"]
@@ -1125,6 +1442,16 @@ function actualizarReglasCamposNovedad(){
 
   selEstado.disabled=soloLectura;
 
+  // Mostrar bloque de plantillas únicamente cuando el estado es ESCALADO ORBE
+  $("boxPlantillasOrbe").hidden=est!=="ESCALADO ORBE";
+  if(est!=="ESCALADO ORBE"){
+    plantillaOrbeActiva=null;
+    $("previewPlantillaOrbe").hidden=true;
+  }
+
+  // Mostrar bloque de múltiples partes en todos los estados excepto cuando solo se crea
+  $("cajaPartesNov").hidden=false;
+
   const lblNotaPend=f.querySelector('[data-campo="notaPendiente"]');
   const inpNotaPend=f.querySelector('[name="notaPendiente"]');
   if(lblNotaPend && inpNotaPend){
@@ -1137,7 +1464,7 @@ function actualizarReglasCamposNovedad(){
   }
 
   CAMPOS_NOVEDAD.forEach(([k,titulo])=>{
-    if(k==="estado")return;
+    if(k==="estado" || k==="numeroParte" || k==="nombreParte")return;
     const lbl=f.querySelector(`[data-campo="${k}"]`);
     const inp=f.querySelector(`[name="${k}"]`);
     if(!lbl || !inp)return;
@@ -1146,7 +1473,7 @@ function actualizarReglasCamposNovedad(){
     let obligatorio=false;
 
     if(est==="ABIERTO"){
-      visible=["placa","serial","modelo","numeroParte","usuario","area","actaFirmada","estadoUsuario","fechaReporte","novedad","observacion"].includes(k);
+      visible=["placa","serial","modelo","usuario","area","actaFirmada","estadoUsuario","fechaReporte","novedad","observacion"].includes(k);
       obligatorio=["placa","serial"].includes(k);
     }else if(esTodos){
       visible=true;
@@ -1161,7 +1488,6 @@ function actualizarReglasCamposNovedad(){
 
     lbl.hidden=!visible;
     inp.required=visible && obligatorio && !soloLectura;
-    // Técnico no puede alterar placa, serial ni modelo del equipo en la novedad
     const bloqueadoCampo=soloLectura || (esTecnico() && ["placa","serial","modelo"].includes(k));
     inp.disabled=bloqueadoCampo;
 
@@ -1174,12 +1500,16 @@ function abrirModalNovedad(n){
   if(!n && !puedeEditarAlgo())return;
   editandoNov=n||null;
   equipoEncontradoCrearNov=null;
+  plantillaOrbeActiva=null;
+  $("previewPlantillaOrbe").hidden=true;
 
   if(!n){
     $("tituloModalNov").textContent="Registrar nueva novedad (Estado: ABIERTO)";
     $("bloqueCreacionNov").hidden=false;
     $("camposNovedad").hidden=true;
     $("camposNovedad").replaceChildren();
+    $("cajaPartesNov").hidden=true;
+    $("boxPlantillasOrbe").hidden=true;
     $("btnEliminarNov").hidden=true;
     $("btnGuardarNov").hidden=false;
     $("btnGuardarNov").textContent="Crear en estado ABIERTO";
@@ -1196,10 +1526,14 @@ function abrirModalNovedad(n){
   $("tituloModalNov").textContent=`${puedeEditarAlgo()?"Gestionar":"Detalle de"} novedad — Placa ${n.placa||"N/A"} (${n.serial})`;
   $("bloqueCreacionNov").hidden=true;
   $("camposNovedad").hidden=false;
-  // Solo Admin en Modo Edición puede eliminar novedades
   $("btnEliminarNov").hidden=!(esAdmin() && modoEdicion);
   $("btnGuardarNov").hidden=!puedeEditarAlgo();
   $("btnGuardarNov").textContent="Guardar cambios";
+
+  tempPartesNov=resumenPartesNov(n).lista.map(p=>({...p}));
+  $("inpNombreParteNov").value="";
+  $("inpNumeroParteNov").value="";
+  pintarPartesNov();
 
   const nodos=[];
 
@@ -1225,7 +1559,7 @@ function abrirModalNovedad(n){
   nodos.push(lNota);
 
   CAMPOS_NOVEDAD.forEach(([k,titulo])=>{
-    if(k==="estado")return;
+    if(k==="estado" || k==="numeroParte" || k==="nombreParte")return;
     const l=el("label",titulo);
     l.dataset.campo=k;
     let i;
@@ -1280,6 +1614,7 @@ $("formaNovedad").onsubmit=ev=>{
       if(!equipoEncontradoCrearNov)return alert("Debes ingresar una Placa válida del inventario para crear la novedad.");
     }
     const eq=equipoEncontradoCrearNov;
+    const partesIni=eq.producto?[{nombre:"",numero:eq.producto}]:[];
     const nuevoReg={
       id:genId(),
       placa:eq.activo||"",
@@ -1290,6 +1625,7 @@ $("formaNovedad").onsubmit=ev=>{
       novedad:"Garantía de fábrica",
       observacion:"",
       notaPendiente:"",
+      partes:partesIni,
       numeroParte:eq.producto||"",
       nombreParte:"",
       casoLenovo:"",
@@ -1323,9 +1659,17 @@ $("formaNovedad").onsubmit=ev=>{
 
   const actualizado={...editandoNov};
   CAMPOS_NOVEDAD.forEach(([k])=>{
+    if(k==="numeroParte" || k==="nombreParte")return;
     if(esTecnico() && ["placa","serial","modelo"].includes(k))return;
     actualizado[k]=String(f.get(k)||"").trim();
   });
+
+  // Guardar lista de partes múltiples y sincronizar campos planos para búsqueda/exportación
+  actualizado.partes=tempPartesNov.map(p=>({...p}));
+  const rp=resumenPartesNov(actualizado);
+  actualizado.nombreParte=rp.nombres;
+  actualizado.numeroParte=rp.numeros;
+
   actualizado.estado=est;
   actualizado.notaPendiente=ESTADOS_PENDIENTE_NOV.includes(est)?notaPend:(editandoNov.notaPendiente||"");
   if(ESTADOS_PENDIENTE_NOV.includes(est) && !actualizado.observacion){
@@ -1353,7 +1697,14 @@ $("btnEliminarNov").onclick=()=>{
 
 const matrizNovedades=lista=>[
   [...CAMPOS_NOVEDAD.map(([,t])=>t),"Nota Pendiente"],
-  ...lista.map(n=>[...CAMPOS_NOVEDAD.map(([k])=>n[k]||""),n.notaPendiente||""])
+  ...lista.map(n=>{
+    const rp=resumenPartesNov(n);
+    return [...CAMPOS_NOVEDAD.map(([k])=>{
+      if(k==="nombreParte")return rp.nombres;
+      if(k==="numeroParte")return rp.numeros;
+      return n[k]||"";
+    }),n.notaPendiente||""];
+  })
 ];
 $("csvNov").onclick=()=>bajar(`novedades_garantias_${hoy()}.csv`,aCsv(matrizNovedades(novedadesFiltradas())),"text/csv");
 $("xlsxNov").onclick=()=>bajar(`novedades_garantias_${hoy()}.xlsx`,libro(matrizNovedades(novedadesFiltradas())),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -1377,7 +1728,8 @@ function pintarHistorial(){
     tr.append(el("td",h.fecha),el("td",h.serial),el("td",h.texto));
 
     if(puedeBorrar){
-      const tdAcc=el("td"),btnDel=el("button","Eliminar","link-del");
+      const tdAcc=el("td"),btnDel=el("button",undefined,"btn-mini btn-ico del-ico");
+      btnDel.type="button";btnDel.innerHTML=ICONO_CANECA;btnDel.title="Eliminar registro";
       btnDel.onclick=()=>{
         if(!confirm("¿Eliminar este registro del historial?"))return;
         db.historial=db.historial.filter(x=>x.id!==h.id);
@@ -1715,7 +2067,6 @@ function abrir(e){
         ?"Editar asignación / notas / hardware (datos fijos bloqueados)"
         :"Detalle / Editar equipo (campos de fábrica bloqueados)";
 
-  // Solo Admin en Modo Edición puede eliminar equipos
   $("borrar").hidden=!(e && esAdmin() && modoEdicion);
   $("btnGuardarFicha").hidden=!editable;
 
@@ -1747,7 +2098,6 @@ function abrir(e){
       l.append(wrap);
       return l;
     }else if(k==="obs"){
-      // Técnico no puede borrar notas anteriores: solo puede anexar nuevas notas
       if(e && e.obs && esTecnico() && editable){
         const prevBox=el("div",e.obs,"aviso-obs-prev");
         prevBox.title="Observaciones anteriores (no eliminables por rol Técnico)";
@@ -1964,7 +2314,6 @@ $("forma").onsubmit=ev=>{
     return [k,String(f.get(k)||"").trim()];
   }));
 
-  // Si es Técnico y el equipo ya tenía observaciones, se anexa la nueva sin borrar la anterior
   if(editando && editando.obs && esTecnico()){
     const nuevaNota=String(f.get("obs")||"").trim();
     n.obs=nuevaNota?`${editando.obs}\n[${sesionActual.nombre} - ${new Date().toLocaleDateString("es-CO")}]: ${nuevaNota}`:editando.obs;
@@ -1997,7 +2346,6 @@ $("forma").onsubmit=ev=>{
   if(n.obs && n.grupo!=="BACKUP"){
     datosObsPendientes={n,datosPrevios};
     $("textoObsModal").textContent=n.obs;
-    // Técnico no puede borrar observaciones existentes
     $("btnBorrarObs").hidden=!esAdmin();
     $("modalObs").showModal();
     return;
